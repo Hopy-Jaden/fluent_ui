@@ -108,8 +108,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
   final bool? showPaneItemLabel;
   final bool? showHeader;
   final bool? showFooter;
-  final bool? showSectionHeader;
-  final bool? showSeparator;
   final bool? overflowAtEnd;
 
   const NavigationPaneDisplayMode({
@@ -120,8 +118,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
     this.showPaneItemLabel,
     this.showHeader,
     this.showFooter,
-    this.showSectionHeader,
-    this.showSeparator,
     this.overflowAtEnd,
   });
 
@@ -141,8 +137,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
     showPaneItemLabel: true,
     showHeader: true,
     showFooter: true,
-    showSectionHeader: true,
-    showSeparator: true,
     overflowAtEnd: false,
   );
 
@@ -154,8 +148,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
     showPaneItemLabel: false,
     showHeader: true,
     showFooter: true,
-    showSectionHeader: true,
-    showSeparator: true,
     overflowAtEnd: false,
   );
 
@@ -167,8 +159,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
     showPaneItemLabel: true,
     showHeader: true,
     showFooter: true,
-    showSectionHeader: true,
-    showSeparator: true,
     overflowAtEnd: false,
   );
 
@@ -180,8 +170,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
     showPaneItemLabel: true,
     showHeader: true,
     showFooter: true,
-    showSectionHeader: true,
-    showSeparator: true,
     overflowAtEnd: false,
   );
 
@@ -193,8 +181,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
     showPaneItemLabel: true,
     showHeader: true,
     showFooter: true,
-    showSectionHeader: true,
-    showSeparator: true,
     overflowAtEnd: false,
   );
 
@@ -206,8 +192,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
     showPaneItemLabel: true,
     showHeader: false,
     showFooter: true,
-    showSectionHeader: false,
-    showSeparator: false,
     overflowAtEnd: true,
   );
 
@@ -236,8 +220,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
       showPaneItemLabel: showPaneItemLabel ?? base.showPaneItemLabel,
       showHeader: showHeader ?? base.showHeader,
       showFooter: showFooter ?? base.showFooter,
-      showSectionHeader: showSectionHeader ?? base.showSectionHeader,
-      showSeparator: showSeparator ?? base.showSeparator,
       overflowAtEnd: overflowAtEnd ?? base.overflowAtEnd,
     );
   }
@@ -254,8 +236,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
           showPaneItemLabel == other.showPaneItemLabel &&
           showHeader == other.showHeader &&
           showFooter == other.showFooter &&
-          showSectionHeader == other.showSectionHeader &&
-          showSeparator == other.showSeparator &&
           overflowAtEnd == other.overflowAtEnd;
 
   @override
@@ -268,8 +248,6 @@ class NavigationPaneDisplayMode with Diagnosticable {
         showPaneItemLabel,
         showHeader,
         showFooter,
-        showSectionHeader,
-        showSeparator,
         overflowAtEnd,
       );
 }
@@ -669,16 +647,16 @@ class NavigationPane with Diagnosticable {
     return Builder(
       builder: (context) {
         final view = NavigationView.dataOf(context);
+        if (!item.isVisibleIn(view.displayMode)) {
+          return const SizedBox.shrink();
+        }
         if (item is PaneItemHeader) {
           // Item Header is not visible on compact pane
-          if (compact || view.displayMode.showSectionHeader == false) {
+          if (compact) {
             return const SizedBox.shrink();
           }
           return item.build(context, depth: depth);
         } else if (item is PaneItemSeparator) {
-          if (view.displayMode.showSeparator == false) {
-            return const SizedBox.shrink();
-          }
           return item.build(context, Axis.horizontal);
         } else if (item is PaneItem) {
           final index = effectiveIndexOf(item);
@@ -1040,14 +1018,14 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
     if (overflowController.isOpen) Navigator.of(context).pop();
   }
 
-  Widget _buildItem(NavigationPaneItem item, double height) {
-    if (item is PaneItemHeader) {
-      return Builder(
-        builder: (context) {
-          final view = NavigationView.dataOf(context);
-          if (view.displayMode.showSectionHeader == false) {
-            return const SizedBox.shrink();
-          }
+    Widget _buildItem(NavigationPaneItem item, double height) {
+    return Builder(
+      builder: (context) {
+        final view = NavigationView.dataOf(context);
+        if (!item.isVisibleIn(view.displayMode)) {
+          return const SizedBox.shrink();
+        }
+        if (item is PaneItemHeader) {
           final theme = NavigationPaneTheme.of(context);
           final style =
               item.header._getProperty<TextStyle>() ??
@@ -1060,11 +1038,11 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
             ),
             child: item.build(context),
           );
-        },
-      );
-    } else {
-      return widget.pane._buildItem(item);
-    }
+        } else {
+          return widget.pane._buildItem(item);
+        }
+      },
+    );
   }
 
   @override
@@ -1276,8 +1254,6 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
     assert(debugCheckHasFluentTheme(context));
     final view = NavigationView.dataOf(context);
     final showFooter = view.displayMode.showFooter ?? true;
-    final showSectionHeader = view.displayMode.showSectionHeader ?? false;
-    final showSeparator = view.displayMode.showSeparator ?? false;
     final overflowAtEnd = view.displayMode.overflowAtEnd ?? true;
 
     final defaultHeight =
@@ -1289,11 +1265,7 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
     final visibleItems = <NavigationPaneItem>[
       ...widget.pane.items,
       if (showFooter) ...widget.pane.footerItems,
-    ].where((item) {
-      if (item is PaneItemHeader && !showSectionHeader) return false;
-      if (item is PaneItemSeparator && !showSeparator) return false;
-      return true;
-    }).toList();
+    ].where((item) => item.isVisibleIn(view.displayMode)).toList();
 
     return SizedBox(
       key: widget.pane.paneKey,

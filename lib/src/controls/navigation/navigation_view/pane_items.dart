@@ -21,8 +21,24 @@ abstract class NavigationPaneItem with Diagnosticable {
   ///   * [PaneItemExpander], which creates hierarchical navigation
   NavigationPaneItem? parent;
 
+  /// Optional per-item override to control whether this item is shown for
+  /// the resolved [NavigationPaneDisplayMode].
+  ///
+  /// When null, [defaultIsVisibleIn] is used.
+  final bool Function(NavigationPaneDisplayMode mode)? visibleWhen;
+
   /// Creates a navigation pane item.
-  NavigationPaneItem({this.key});
+  NavigationPaneItem({this.key, this.visibleWhen});
+
+  /// Evaluates whether this item should be visible in [mode].
+  bool isVisibleIn(NavigationPaneDisplayMode mode) {
+    return visibleWhen?.call(mode) ?? defaultIsVisibleIn(mode);
+  }
+
+  /// Default visibility rule for this item type. Subclasses can override this
+  /// to hide themselves automatically in specific display modes.
+  @protected
+  bool defaultIsVisibleIn(NavigationPaneDisplayMode mode) => true;
 
   MenuFlyoutItemBase buildMenuFlyoutItem(
     BuildContext context, [
@@ -131,6 +147,7 @@ class PaneItem extends NavigationPaneItem {
     this.selectedIcon,
     this.body,
     super.key,
+    super.visibleWhen,
     this.title,
     this.trailing,
     this.infoBadge,
@@ -641,6 +658,7 @@ class PaneItem extends NavigationPaneItem {
     bool? automaticTooltip,
     String? semanticLabel,
     PaneItemContentBuilder? contentBuilder,
+    bool Function(NavigationPaneDisplayMode mode)? visibleWhen,
   }) {
     return PaneItem(
       title: title ?? this.title,
@@ -661,6 +679,7 @@ class PaneItem extends NavigationPaneItem {
       automaticTooltip: automaticTooltip ?? this.automaticTooltip,
       semanticLabel: semanticLabel ?? this.semanticLabel,
       contentBuilder: contentBuilder ?? this.contentBuilder,
+      visibleWhen: visibleWhen ?? this.visibleWhen,
     );
   }
 
@@ -741,13 +760,19 @@ class PaneItem extends NavigationPaneItem {
 ///   * [PaneItemExpander], which creates hierarchical navigation
 class PaneItemSeparator extends NavigationPaneItem {
   /// Creates an item separator.
-  PaneItemSeparator({super.key, this.color, this.thickness});
+  PaneItemSeparator({super.key, super.visibleWhen, this.color, this.thickness});
 
   /// The color used by the [Divider].
   final Color? color;
 
   /// The separator thickness. Defaults to 1.0
   final double? thickness;
+
+  @override
+  bool defaultIsVisibleIn(NavigationPaneDisplayMode mode) {
+    return !(mode.position == PanePosition.bottom &&
+        mode.paneItemAlignment == PaneItemAlignment.vertical);
+  }
 
   /// Builds the separator widget.
   Widget build(BuildContext context, Axis direction, {int depth = 0}) {
@@ -789,13 +814,19 @@ class PaneItemSeparator extends NavigationPaneItem {
 ///   * [PaneItemExpander], which creates hierarchical navigation
 class PaneItemHeader extends NavigationPaneItem {
   /// Creates a pane header.
-  PaneItemHeader({required this.header, super.key});
+  PaneItemHeader({required this.header, super.key, super.visibleWhen});
 
   /// The header. The default style is [NavigationPaneThemeData.itemHeaderTextStyle],
   /// but can be overriten by [Text.style].
   ///
   /// Usually a [Text] widget.
   final Widget header;
+
+  @override
+  bool defaultIsVisibleIn(NavigationPaneDisplayMode mode) {
+    return mode.showPaneItemLabel! &&
+        mode.paneItemAlignment == PaneItemAlignment.horizontal;
+  }
 
   /// Builds the header widget.
   Widget build(BuildContext context, {int depth = 0}) {
@@ -865,6 +896,7 @@ class PaneItemAction extends PaneItem {
     super.selectedIcon,
     required VoidCallback super.onTap,
     super.key,
+    super.visibleWhen,
     super.body = const SizedBox.shrink(),
     super.title,
     super.infoBadge,
@@ -915,6 +947,7 @@ class PaneItemExpander extends PaneItem {
     required this.items,
     super.body,
     super.key,
+    super.visibleWhen,
     super.title,
     super.infoBadge,
     super.trailing = kDefaultTrailing,
@@ -1356,6 +1389,7 @@ class PaneItemWidgetAdapter extends NavigationPaneItem {
   PaneItemWidgetAdapter({
     required this.child,
     super.key,
+    super.visibleWhen,
     this.applyPadding = true,
   });
 
@@ -1364,6 +1398,11 @@ class PaneItemWidgetAdapter extends NavigationPaneItem {
 
   /// Whether to apply default padding around the child.
   final bool applyPadding;
+
+  @override
+  bool defaultIsVisibleIn(NavigationPaneDisplayMode mode) {
+    return mode.paneItemAlignment == PaneItemAlignment.horizontal;
+  }
 
   /// Builds the widget adapter.
   Widget build(BuildContext context) {

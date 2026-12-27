@@ -316,8 +316,7 @@ class NavigationViewState extends State<NavigationView> {
                   showPaneItemLabel: true,
                   showHeader: _displayMode.showHeader,
                   showFooter: _displayMode.showFooter,
-                  showSectionHeader: _displayMode.showSectionHeader,
-                  showSeparator: _displayMode.showSeparator,
+                  overflowAtEnd: _displayMode.overflowAtEnd,
                 )
               : _displayMode,
         );
@@ -571,8 +570,7 @@ class NavigationViewState extends State<NavigationView> {
               showPaneItemLabel: true,
               showHeader: _displayMode.showHeader,
               showFooter: _displayMode.showFooter,
-              showSectionHeader: _displayMode.showSectionHeader,
-              showSeparator: _displayMode.showSeparator,
+              overflowAtEnd: _displayMode.overflowAtEnd,
             )
           : _displayMode,
     );
@@ -942,7 +940,6 @@ class NavigationViewState extends State<NavigationView> {
           child: Mica(
             backgroundColor: theme.backgroundColor,
             child: NavigationViewContext(
-              // Pass `NavigationPaneDisplayMode.open` (or a copyWith preserving position) when compactOverlayOpen is true
               displayMode: compactOverlayOpen
                   ? NavigationPaneDisplayMode(
                       position: _displayMode.position,
@@ -952,8 +949,7 @@ class NavigationViewState extends State<NavigationView> {
                       showPaneItemLabel: true,
                       showHeader: _displayMode.showHeader,
                       showFooter: _displayMode.showFooter,
-                      showSectionHeader: _displayMode.showSectionHeader,
-                      showSeparator: _displayMode.showSeparator,
+                      overflowAtEnd: _displayMode.overflowAtEnd,
                     )
                   : _displayMode,
               isMinimalPaneOpen: isMinimalPaneOpen,
