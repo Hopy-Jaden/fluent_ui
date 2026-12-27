@@ -146,23 +146,27 @@ class _EndNavigationIndicatorState
     final isTop = axis == Axis.vertical;
     final theme = NavigationPaneTheme.of(context);
 
+    final effectiveColor = isSelected || forceShow
+        ? (widget.color ?? theme.highlightColor)
+        : widget.unselectedColor;
+
     return IgnorePointer(
       child: Align(
         alignment: isTop
             ? AlignmentDirectional.bottomCenter
             : AlignmentDirectional.centerStart,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          margin: EdgeInsetsDirectional.symmetric(
+        child: Padding(
+          padding: EdgeInsetsDirectional.symmetric(
             vertical: isTop ? 0.0 : 10.0,
             horizontal: isTop ? 12.0 : 0.0,
           ),
-          width: isTop ? 20.0 : 6.0,
-          height: isTop ? 3.0 : double.infinity,
-          decoration: BoxDecoration(
-            color: isSelected || forceShow
-                ? (widget.color ?? theme.highlightColor)
-                : widget.unselectedColor,
+          child: SizedBox(
+            width: isTop ? 20.0 : 6.0,
+            height: isTop ? 3.0 : null,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              decoration: BoxDecoration(color: effectiveColor),
+            ),
           ),
         ),
       ),
