@@ -91,7 +91,7 @@ class _InfoBadgePageState extends State<InfoBadgePage> with PageMixin {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.compact,
+                displayMode: NavigationPaneDisplayMode.compact,
                 items: [
                   PaneItem(
                     icon: const Icon(WindowsIcons.mail),

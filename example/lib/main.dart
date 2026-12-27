@@ -547,7 +547,7 @@ class _LinkPaneItemAction extends PaneItem {
     required BuildContext context,
     required bool selected,
     required VoidCallback? onPressed,
-    required PaneDisplayMode? displayMode,
+    required NavigationPaneDisplayMode? displayMode,
     required int itemIndex,
     bool? autofocus,
     bool showTextOnTop = true,

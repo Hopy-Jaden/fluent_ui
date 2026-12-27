@@ -19,7 +19,7 @@ class _NavigationViewPageState extends State<NavigationViewPage>
 
   int topIndex = 0;
 
-  PaneDisplayMode displayMode = PaneDisplayMode.expanded;
+  NavigationPaneDisplayMode displayMode = NavigationPaneDisplayMode.expanded;
   String pageTransition = 'Default';
   static const List<String> pageTransitions = [
     'Default',
@@ -49,23 +49,23 @@ class _NavigationViewPageState extends State<NavigationViewPage>
         ),
         const SizedBox(height: 10),
         ...buildDisplayMode(
-          PaneDisplayMode.top,
+          NavigationPaneDisplayMode.top,
           'Top display mode',
           'The pane is positioned above the content.',
         ),
         ...buildDisplayMode(
-          PaneDisplayMode.expanded,
+          NavigationPaneDisplayMode.expanded,
           'Open display mode',
           'The pane is expanded and positioned to the left of the content.',
         ),
         ...buildDisplayMode(
-          PaneDisplayMode.compact,
+          NavigationPaneDisplayMode.compact,
           'Compact display mode',
           'The pane shows only icons until expanded and is positioned to the left '
               'of the content. When expanded, the pane overlays the content.',
         ),
         ...buildDisplayMode(
-          PaneDisplayMode.minimal,
+          NavigationPaneDisplayMode.minimal,
           'Minimal display mode',
           'Only the menu button is shown until the pane is opened. When opened, '
               'the pane overlays the left side of the content.',
@@ -75,7 +75,7 @@ class _NavigationViewPageState extends State<NavigationViewPage>
   }
 
   List<Widget> buildDisplayMode(
-    final PaneDisplayMode displayMode,
+    final NavigationPaneDisplayMode displayMode,
     final String title,
     final String desc,
   ) {
@@ -87,13 +87,19 @@ class _NavigationViewPageState extends State<NavigationViewPage>
         children: [
           InfoLabel(
             label: 'Display mode',
-            child: ComboBox<PaneDisplayMode>(
+            child: ComboBox<NavigationPaneDisplayMode>(
               value: displayMode,
-              items: ([...PaneDisplayMode.values]..remove(PaneDisplayMode.auto))
-                  .map((final mode) {
-                    return ComboBoxItem(
-                      value: mode,
-                      child: Text(mode.name.uppercaseFirst()),
+              items: {
+                NavigationPaneDisplayMode.top: 'Top',
+                NavigationPaneDisplayMode.expanded: 'Expanded',
+                NavigationPaneDisplayMode.compact: 'Compact',
+                NavigationPaneDisplayMode.minimal: 'Minimal',
+              }
+                  .entries
+                  .map((final entry) {
+                    return ComboBoxItem<NavigationPaneDisplayMode>(
+                      value: entry.key,
+                      child: Text(entry.value),
                     );
                   })
                   .toList(),
@@ -231,7 +237,7 @@ class _NavigationViewPageState extends State<NavigationViewPage>
       ),
       PaneItemWidgetAdapter(
         child: Builder(builder: (context) {
-          if (NavigationView.of(context).displayMode == PaneDisplayMode.compact) {
+          if (NavigationView.of(context).displayMode == NavigationPaneDisplayMode.compact) {
             return const FlutterLogo();
           }
           return ConstrainedBox(
@@ -422,7 +428,7 @@ class _NavigationViewPageState extends State<NavigationViewPage>
                   child: Builder(
                     builder: (final context) {
                       if (NavigationView.dataOf(context).displayMode ==
-                          PaneDisplayMode.compact) {
+                          NavigationPaneDisplayMode.compact) {
                         return const FlutterLogo();
                       }
                       return ConstrainedBox(

@@ -20,9 +20,9 @@ class AppTheme extends ChangeNotifier {
     notifyListeners();
   }
 
-  PaneDisplayMode _displayMode = PaneDisplayMode.auto;
-  PaneDisplayMode get displayMode => _displayMode;
-  set displayMode(final PaneDisplayMode displayMode) {
+  NavigationPaneDisplayMode _displayMode = NavigationPaneDisplayMode.auto;
+  NavigationPaneDisplayMode get displayMode => _displayMode;
+  set displayMode(final NavigationPaneDisplayMode displayMode) {
     _displayMode = displayMode;
     notifyListeners();
   }
