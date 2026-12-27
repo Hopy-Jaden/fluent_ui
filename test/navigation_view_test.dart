@@ -19,7 +19,7 @@ void main() {
                   pane: NavigationPane(
                     selected: selectedIndex,
                     onChanged: (index) => setState(() => selectedIndex = index),
-                    displayMode: PaneDisplayMode.expanded,
+                    displayMode: NavigationPaneDisplayMode.expanded,
                     items: [
                       PaneItem(
                         icon: const Icon(FluentIcons.home),
@@ -60,7 +60,7 @@ void main() {
                   pane: NavigationPane(
                     selected: selectedIndex,
                     onChanged: (index) => setState(() => selectedIndex = index),
-                    displayMode: PaneDisplayMode.expanded,
+                    displayMode: NavigationPaneDisplayMode.expanded,
                     items: [
                       PaneItemExpander(
                         icon: const Icon(FluentIcons.folder),
@@ -99,7 +99,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.home),
@@ -135,7 +135,7 @@ void main() {
             child: NavigationView(
               paneBodyBuilder: (item, body) => const SizedBox(),
               pane: NavigationPane(
-                displayMode: PaneDisplayMode.compact,
+                displayMode: NavigationPaneDisplayMode.compact,
                 autoSuggestBox: const TextBox(),
                 autoSuggestBoxReplacement: const Icon(FluentIcons.search),
                 items: [
@@ -178,7 +178,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 indicator: const EndNavigationIndicator(),
                 items: [
                   PaneItem(
@@ -200,10 +200,10 @@ void main() {
 
     testWidgets('NavigationView display modes work', (tester) async {
       for (final mode in [
-        PaneDisplayMode.expanded,
-        PaneDisplayMode.compact,
-        PaneDisplayMode.minimal,
-        PaneDisplayMode.top,
+        NavigationPaneDisplayMode.expanded,
+        NavigationPaneDisplayMode.compact,
+        NavigationPaneDisplayMode.minimal,
+        NavigationPaneDisplayMode.top,
       ]) {
         await tester.pumpWidget(
           FluentApp(
@@ -247,7 +247,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.home),
@@ -289,7 +289,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItemExpander(
                     icon: const Icon(FluentIcons.folder),
@@ -328,7 +328,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.home),
@@ -364,7 +364,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.home),
@@ -415,7 +415,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: items,
               ),
             ),
@@ -450,7 +450,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.compact,
+                displayMode: NavigationPaneDisplayMode.compact,
                 items: items,
               ),
             ),
@@ -481,7 +481,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: items,
               ),
             ),
@@ -521,7 +521,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: items,
               ),
             ),
@@ -563,7 +563,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.home),
@@ -597,7 +597,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.home),
@@ -629,7 +629,7 @@ void main() {
                   pane: NavigationPane(
                     selected: selectedIndex,
                     onChanged: (index) => setState(() => selectedIndex = index),
-                    displayMode: PaneDisplayMode.expanded,
+                    displayMode: NavigationPaneDisplayMode.expanded,
                     items: [
                       PaneItem(
                         icon: const Icon(FluentIcons.home),
@@ -680,7 +680,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.home),
@@ -720,7 +720,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.settings),
@@ -752,7 +752,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItemExpander(
                     icon: const Icon(FluentIcons.folder),
@@ -799,7 +799,7 @@ void main() {
             child: NavigationView(
               pane: NavigationPane(
                 selected: 0,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 items: [
                   PaneItemExpander(
                     icon: const Icon(FluentIcons.folder),
@@ -849,7 +849,7 @@ void main() {
                   pane: NavigationPane(
                     selected: selectedIndex,
                     onChanged: (index) => setState(() => selectedIndex = index),
-                    displayMode: PaneDisplayMode.expanded,
+                    displayMode: NavigationPaneDisplayMode.expanded,
                     items: [
                       PaneItemExpander(
                         icon: const Icon(FluentIcons.folder),
@@ -891,7 +891,7 @@ void main() {
           home: NavigationView(
             pane: NavigationPane(
               selected: 0,
-              displayMode: PaneDisplayMode.compact,
+              displayMode: NavigationPaneDisplayMode.compact,
               items: [
                 PaneItem(
                   icon: const Icon(FluentIcons.home),
@@ -993,7 +993,7 @@ void main() {
               child: NavigationView(
                 pane: NavigationPane(
                   selected: 0,
-                  displayMode: PaneDisplayMode.expanded,
+                  displayMode: NavigationPaneDisplayMode.expanded,
                   toggleable: false,
                   items: [
                     PaneItem(
@@ -1034,7 +1034,7 @@ void main() {
                 ),
                 pane: NavigationPane(
                   selected: 0,
-                  displayMode: PaneDisplayMode.compact,
+                  displayMode: NavigationPaneDisplayMode.compact,
                   items: [
                     PaneItem(
                       icon: const Icon(FluentIcons.home),
@@ -1071,7 +1071,7 @@ void main() {
                 ),
                 pane: NavigationPane(
                   selected: 0,
-                  displayMode: PaneDisplayMode.compact,
+                  displayMode: NavigationPaneDisplayMode.compact,
                   items: [
                     PaneItem(
                       icon: const Icon(FluentIcons.home),
@@ -1108,7 +1108,7 @@ void main() {
                 ),
                 pane: NavigationPane(
                   selected: 0,
-                  displayMode: PaneDisplayMode.compact,
+                  displayMode: NavigationPaneDisplayMode.compact,
                   items: [
                     PaneItem(
                       icon: const Icon(FluentIcons.home),
@@ -1152,7 +1152,7 @@ void main() {
                 titleBar: const TitleBar(title: Text('My App')),
                 pane: NavigationPane(
                   selected: 0,
-                  displayMode: PaneDisplayMode.expanded,
+                  displayMode: NavigationPaneDisplayMode.expanded,
                   items: [
                     PaneItem(
                       icon: const Icon(FluentIcons.home),
@@ -1181,7 +1181,7 @@ void main() {
                 titleBar: const TitleBar(title: Text('My App')),
                 pane: NavigationPane(
                   selected: 0,
-                  displayMode: PaneDisplayMode.expanded,
+                  displayMode: NavigationPaneDisplayMode.expanded,
                   items: [
                     PaneItem(
                       icon: const Icon(FluentIcons.home),
@@ -1245,21 +1245,21 @@ void main() {
     }
 
     for (final (width, mode) in [
-      (640.0, PaneDisplayMode.minimal),
-      (641.0, PaneDisplayMode.compact),
-      (1007.0, PaneDisplayMode.compact),
-      (1008.0, PaneDisplayMode.expanded),
+      (640.0, NavigationPaneDisplayMode.minimal),
+      (641.0, NavigationPaneDisplayMode.compact),
+      (1007.0, NavigationPaneDisplayMode.compact),
+      (1008.0, NavigationPaneDisplayMode.expanded),
     ]) {
       await pumpAt(width);
       expect(key.currentState!.displayMode, mode);
     }
 
     await pumpAt(700, compact: 700, expanded: 900);
-    expect(key.currentState!.displayMode, PaneDisplayMode.minimal);
+    expect(key.currentState!.displayMode, NavigationPaneDisplayMode.minimal);
     await pumpAt(701, compact: 700, expanded: 900);
-    expect(key.currentState!.displayMode, PaneDisplayMode.compact);
+    expect(key.currentState!.displayMode, NavigationPaneDisplayMode.compact);
     await pumpAt(900, compact: 700, expanded: 900);
-    expect(key.currentState!.displayMode, PaneDisplayMode.expanded);
+    expect(key.currentState!.displayMode, NavigationPaneDisplayMode.expanded);
   });
 
   testWidgets(
@@ -1276,7 +1276,7 @@ void main() {
             builder: (context, setState) => NavigationView(
               pane: NavigationPane(
                 selected: selected,
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: NavigationPaneDisplayMode.expanded,
                 onItemInvoked: (args) => events.add(
                   'invoke:${(args.item.title! as Text).data}:${args.index}',
                 ),
@@ -1346,7 +1346,7 @@ void main() {
             key: key,
             pane: NavigationPane(
               selected: selected,
-              displayMode: PaneDisplayMode.expanded,
+              displayMode: NavigationPaneDisplayMode.expanded,
               onChanged: (index) => setState(() => selected = index),
               items: [
                 PaneItem(
@@ -1427,7 +1427,7 @@ void main() {
           titleBar: const TitleBar(isBackButtonVisible: false),
           pane: NavigationPane(
             selected: 0,
-            displayMode: PaneDisplayMode.compact,
+            displayMode: NavigationPaneDisplayMode.compact,
             toggleable: false,
             items: [
               PaneItem(
@@ -1454,7 +1454,7 @@ void main() {
           key: key,
           pane: NavigationPane(
             selected: 0,
-            displayMode: PaneDisplayMode.minimal,
+            displayMode: NavigationPaneDisplayMode.minimal,
             toggleable: false,
             items: [
               PaneItem(
@@ -1479,7 +1479,7 @@ void main() {
           key: key,
           pane: NavigationPane(
             selected: 0,
-            displayMode: PaneDisplayMode.compact,
+            displayMode: NavigationPaneDisplayMode.compact,
             toggleButton: null,
             items: [
               PaneItem(
@@ -1512,7 +1512,7 @@ void main() {
           key: key,
           pane: NavigationPane(
             selected: 0,
-            displayMode: PaneDisplayMode.compact,
+            displayMode: NavigationPaneDisplayMode.compact,
             items: [
               PaneItem(
                 icon: const Icon(FluentIcons.home),
@@ -1549,7 +1549,7 @@ void main() {
             pane: NavigationPane(
               selected: selected,
               onChanged: (index) => setState(() => selected = index),
-              displayMode: PaneDisplayMode.expanded,
+              displayMode: NavigationPaneDisplayMode.expanded,
               items: [
                 PaneItem(
                   key: const ValueKey('kept'),
@@ -1600,7 +1600,7 @@ void main() {
         home: NavigationView(
           pane: NavigationPane(
             selected: 0,
-            displayMode: PaneDisplayMode.compact,
+            displayMode: NavigationPaneDisplayMode.compact,
             items: [
               PaneItem(
                 icon: const Icon(FluentIcons.home),
@@ -1676,7 +1676,7 @@ void main() {
               selected: selected,
               onItemInvoked: (_) => invocations++,
               onChanged: (index) => setState(() => selected = index),
-              displayMode: PaneDisplayMode.expanded,
+              displayMode: NavigationPaneDisplayMode.expanded,
               items: [
                 PaneItem(
                   icon: const Icon(FluentIcons.home),
@@ -1763,7 +1763,7 @@ void main() {
         home: NavigationView(
           pane: NavigationPane(
             selected: 0,
-            displayMode: PaneDisplayMode.expanded,
+            displayMode: NavigationPaneDisplayMode.expanded,
             size: const NavigationPaneSize(openMaxWidth: 200),
             items: [
               PaneItem(
@@ -1803,7 +1803,7 @@ void main() {
         home: NavigationView(
           pane: NavigationPane(
             selected: 0,
-            displayMode: PaneDisplayMode.expanded,
+            displayMode: NavigationPaneDisplayMode.expanded,
             size: const NavigationPaneSize(openMaxWidth: 120),
             items: [
               PaneItem(
@@ -1837,7 +1837,7 @@ void main() {
               home: NavigationView(
                 pane: NavigationPane(
                   selected: 0,
-                  displayMode: PaneDisplayMode.compact,
+                  displayMode: NavigationPaneDisplayMode.compact,
                   header: header,
                   items: [
                     PaneItem(
@@ -1877,7 +1877,7 @@ void main() {
   }
 
   group('PaneItemHeader', () {
-    Widget app(PaneDisplayMode mode, {TextDirection? direction}) {
+    Widget app(NavigationPaneDisplayMode mode, {TextDirection? direction}) {
       Widget view = NavigationView(
         pane: NavigationPane(
           selected: 0,
@@ -1899,14 +1899,14 @@ void main() {
     }
 
     testWidgets('is shown in the expanded pane', (tester) async {
-      await tester.pumpWidget(app(PaneDisplayMode.expanded));
+      await tester.pumpWidget(app(NavigationPaneDisplayMode.expanded));
       await tester.pumpAndSettle();
 
       expect(find.text('Section'), findsOneWidget);
     });
 
     testWidgets('is hidden in the compact pane', (tester) async {
-      await tester.pumpWidget(app(PaneDisplayMode.compact));
+      await tester.pumpWidget(app(NavigationPaneDisplayMode.compact));
       await tester.pumpAndSettle();
 
       expect(find.text('Section'), findsNothing);
@@ -1914,12 +1914,233 @@ void main() {
 
     testWidgets('aligns to the start edge in right-to-left', (tester) async {
       await tester.pumpWidget(
-        app(PaneDisplayMode.expanded, direction: TextDirection.rtl),
+        app(NavigationPaneDisplayMode.expanded, direction: TextDirection.rtl),
       );
       await tester.pumpAndSettle();
 
       final style = DefaultTextStyle.of(tester.element(find.text('Section')));
       expect(style.textAlign, TextAlign.start);
+    });
+  });
+
+  // Tests for GitHub Issue #669 - Further customization of compact navigation bar
+  // https://github.com/bdlukaa/fluent_ui/issues/669
+  group('Issue #669 - Further customization of compact navigation bar', () {
+    test(
+      'NavigationPaneDisplayMode.auto preserves legacy WinUI breakpoints',
+      () {
+        expect(
+          NavigationPaneDisplayMode.auto.resolve(1008),
+          NavigationPaneDisplayMode.expanded,
+        );
+        expect(
+          NavigationPaneDisplayMode.auto.resolve(1007),
+          NavigationPaneDisplayMode.compact,
+        );
+        expect(
+          NavigationPaneDisplayMode.auto.resolve(641),
+          NavigationPaneDisplayMode.compact,
+        );
+        expect(
+          NavigationPaneDisplayMode.auto.resolve(640),
+          NavigationPaneDisplayMode.minimal,
+        );
+      },
+    );
+
+    test(
+      'NavigationPaneDisplayMode.adaptive resolves cross-platform defaults',
+      () {
+        // Desktop (>= 1008): left + horizontal + small icon
+        final desktop = NavigationPaneDisplayMode.adaptive.resolve(1200);
+        expect(desktop.position, PanePosition.left);
+        expect(desktop.paneItemAlignment, PaneItemAlignment.horizontal);
+        expect(desktop.isMinimal, isFalse);
+        expect(desktop.isLargeIcon, isFalse);
+        expect(desktop.showPaneItemLabel, isTrue);
+
+        // Tablet (641-1007): left + vertical + large icon (Teams style)
+        final tablet = NavigationPaneDisplayMode.adaptive.resolve(800);
+        expect(tablet.position, PanePosition.left);
+        expect(tablet.paneItemAlignment, PaneItemAlignment.vertical);
+        expect(tablet.isMinimal, isFalse);
+        expect(tablet.isLargeIcon, isTrue);
+        expect(tablet.showPaneItemLabel, isTrue);
+
+        // Mobile (<= 640): bottom + vertical + large icon (OneDrive mobile style)
+        final mobile = NavigationPaneDisplayMode.adaptive.resolve(400);
+        expect(mobile.position, PanePosition.bottom);
+        expect(mobile.paneItemAlignment, PaneItemAlignment.vertical);
+        expect(mobile.isMinimal, isFalse);
+        expect(mobile.isLargeIcon, isTrue);
+        expect(mobile.showPaneItemLabel, isTrue);
+
+        // Partial override keeps explicit values and resolves nulls adaptively
+        final partial = const NavigationPaneDisplayMode(
+          position: PanePosition.right,
+        ).resolve(400);
+        expect(partial.position, PanePosition.right);
+        expect(partial.paneItemAlignment, PaneItemAlignment.vertical);
+        expect(partial.isLargeIcon, isTrue);
+      },
+    );
+
+    testWidgets('PanePosition places pane on left, right, top, and bottom', (
+      tester,
+    ) async {
+      Future<void> pumpPosition(PanePosition pos) async {
+        await tester.pumpWidget(
+          FluentApp(
+            home: SizedBox(
+              width: 1200,
+              height: 800,
+              child: NavigationView(
+                pane: NavigationPane(
+                  selected: 0,
+                  displayMode: NavigationPaneDisplayMode(
+                    position: pos,
+                    paneItemAlignment: PaneItemAlignment.horizontal,
+                    isMinimal: false,
+                    isLargeIcon: false,
+                    showPaneItemLabel: true,
+                  ),
+                  items: [
+                    PaneItem(
+                      icon: const Icon(FluentIcons.home),
+                      title: const Text('Home'),
+                      body: const SizedBox.expand(key: ValueKey('body')),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // Left: icon x < body x
+      await pumpPosition(PanePosition.left);
+      expect(
+        tester.getTopLeft(find.byIcon(FluentIcons.home)).dx,
+        lessThan(tester.getTopLeft(find.byKey(const ValueKey('body'))).dx),
+      );
+
+      // Right: icon x > body x
+      await pumpPosition(PanePosition.right);
+      expect(
+        tester.getTopLeft(find.byIcon(FluentIcons.home)).dx,
+        greaterThan(tester.getTopLeft(find.byKey(const ValueKey('body'))).dx),
+      );
+
+      // Top: icon y < body y
+      await pumpPosition(PanePosition.top);
+      expect(
+        tester.getTopLeft(find.byIcon(FluentIcons.home)).dy,
+        lessThan(tester.getTopLeft(find.byKey(const ValueKey('body'))).dy),
+      );
+
+      // Bottom: icon y > body y
+      await pumpPosition(PanePosition.bottom);
+      expect(
+        tester.getTopLeft(find.byIcon(FluentIcons.home)).dy,
+        greaterThan(tester.getTopLeft(find.byKey(const ValueKey('body'))).dy),
+      );
+    });
+
+    testWidgets(
+      'Teams desktop rail (left + vertical + large icon) renders properly',
+      (tester) async {
+        await tester.pumpWidget(
+          FluentApp(
+            home: SizedBox(
+              width: 1200,
+              height: 800,
+              child: NavigationView(
+                pane: NavigationPane(
+                  selected: 0,
+                  displayMode: const NavigationPaneDisplayMode(
+                    position: PanePosition.left,
+                    paneItemAlignment: PaneItemAlignment.vertical,
+                    isMinimal: false,
+                    isLargeIcon: true,
+                    showPaneItemLabel: true,
+                  ),
+                  items: [
+                    PaneItem(
+                      icon: const Icon(FluentIcons.home),
+                      title: const Text('Home'),
+                      body: const SizedBox(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Label is stacked vertically below the icon
+        final iconRect = tester.getRect(find.byIcon(FluentIcons.home));
+        final labelRect = tester.getRect(find.text('Home'));
+        expect(labelRect.top, greaterThanOrEqualTo(iconRect.bottom));
+
+        // IconTheme resolves to 24.0px for isLargeIcon: true
+        final iconTheme = IconTheme.of(
+          tester.element(find.byIcon(FluentIcons.home)),
+        );
+        expect(iconTheme.size, 24.0);
+      },
+    );
+
+    testWidgets('PaneItem swaps icon to selectedIcon when selected', (
+      tester,
+    ) async {
+      var selected = 0;
+
+      await tester.pumpWidget(
+        FluentApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => NavigationView(
+              pane: NavigationPane(
+                selected: selected,
+                onChanged: (index) => setState(() => selected = index),
+                displayMode: NavigationPaneDisplayMode.expanded,
+                items: [
+                  PaneItem(
+                    icon: const Icon(FluentIcons.home),
+                    selectedIcon: const Icon(FluentIcons.home_solid),
+                    title: const Text('Home'),
+                    body: const SizedBox(),
+                  ),
+                  PaneItem(
+                    icon: const Icon(FluentIcons.settings),
+                    selectedIcon: const Icon(FluentIcons.settings_add),
+                    title: const Text('Settings'),
+                    body: const SizedBox(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Index 0 is selected: home_solid + unselected settings icon shown
+      expect(find.byIcon(FluentIcons.home_solid), findsOneWidget);
+      expect(find.byIcon(FluentIcons.home), findsNothing);
+      expect(find.byIcon(FluentIcons.settings), findsOneWidget);
+      expect(find.byIcon(FluentIcons.settings_add), findsNothing);
+
+      // Tap Settings (index 1): swaps icons
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(FluentIcons.home), findsOneWidget);
+      expect(find.byIcon(FluentIcons.home_solid), findsNothing);
+      expect(find.byIcon(FluentIcons.settings_add), findsOneWidget);
+      expect(find.byIcon(FluentIcons.settings), findsNothing);
     });
   });
 }
