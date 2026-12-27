@@ -1391,8 +1391,8 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
         policy: OrderedTraversalPolicy(),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            const minTabWidth = 76.0;
-            const maxTabWidth = 112.0;
+            const minTabWidth = 88.0;
+            const maxTabWidth = 104.0;
             final totalItems =
                 orderedBarCandidates.length + forcedOverflow.length;
             final maxSlots = (constraints.maxWidth / minTabWidth)

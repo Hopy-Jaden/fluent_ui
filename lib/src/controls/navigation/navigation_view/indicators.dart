@@ -425,6 +425,9 @@ class _StickyNavigationIndicatorState
           return const IgnorePointer(child: SizedBox.shrink());
         }
 
+        final isVerticalAlignedTab =
+            view.displayMode.paneItemAlignment == PaneItemAlignment.vertical;
+
         return IgnorePointer(
           child: Align(
             alignment: switch (axis) {
@@ -433,16 +436,10 @@ class _StickyNavigationIndicatorState
             },
             child: SizedBox(
               width: isVertical
-                  ? (view.displayMode.paneItemAlignment ==
-                            PaneItemAlignment.vertical
-                        ? 56.0
-                        : kPaneItemTopMinWidth)
+                  ? (isVerticalAlignedTab ? 44.0 : kPaneItemTopMinWidth)
                   : null,
               height: isHorizontal
-                  ? (view.displayMode.paneItemAlignment ==
-                            PaneItemAlignment.vertical
-                        ? 56.0
-                        : paneItemMinHeight)
+                  ? (isVerticalAlignedTab ? 56.0 : paneItemMinHeight)
                   : null,
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -453,10 +450,13 @@ class _StickyNavigationIndicatorState
                       _expandController,
                     ]),
                     builder: (context, child) {
-                      var topPadding = widget.leftPadding;
-                      var bottomPadding = widget.leftPadding;
+                      final baseInset = isVertical
+                          ? widget.topPadding
+                          : widget.leftPadding;
+                      var topPadding = baseInset;
+                      var bottomPadding = baseInset;
 
-                      if (view.displayMode.isMinimal!) {
+                                            if (view.displayMode.isMinimal!) {
                         // On minimal mode, animation is disabled.
                         if (itemIndex == previousItemIndex) {
                           return const SizedBox.shrink();
@@ -474,9 +474,9 @@ class _StickyNavigationIndicatorState
                           }
 
                           if (_goingDown) {
-                            bottomPadding = widget.leftPadding * growProgress;
+                            bottomPadding = baseInset * growProgress;
                           } else {
-                            topPadding = widget.leftPadding * growProgress;
+                            topPadding = baseInset * growProgress;
                           }
                         } else if (itemIndex == previousItemIndex) {
                           final shrinkAnimation = CurvedAnimation(
@@ -490,11 +490,9 @@ class _StickyNavigationIndicatorState
                           }
 
                           if (_goingDown) {
-                            topPadding =
-                                widget.leftPadding * (1.0 - shrinkProgress);
+                            topPadding = baseInset * (1.0 - shrinkProgress);
                           } else {
-                            bottomPadding =
-                                widget.leftPadding * (1.0 - shrinkProgress);
+                            bottomPadding = baseInset * (1.0 - shrinkProgress);
                           }
                         }
                       } else {
@@ -504,10 +502,10 @@ class _StickyNavigationIndicatorState
                         );
                         final expandProgress = expandAnimation.value;
                         final tileHeight = constraints.maxHeight;
-                        final distanceToBottom = tileHeight - widget.leftPadding;
+                        final distanceToBottom = tileHeight - baseInset;
                         topPadding = clampDouble(
                           distanceToBottom * (1.0 - expandProgress),
-                          widget.leftPadding,
+                          baseInset,
                           distanceToBottom,
                         );
                       }

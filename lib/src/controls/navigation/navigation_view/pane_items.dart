@@ -435,7 +435,7 @@ class PaneItem extends NavigationPaneItem {
             }
             return Container(
               key: key,
-              width: contentIsTop ? null : double.infinity,
+              width: double.infinity,
               constraints: BoxConstraints(
                 minHeight: contentIsTop ? 56 : paneItemMinHeight,
                 minWidth: contentIsTop ? 56 : 0,
