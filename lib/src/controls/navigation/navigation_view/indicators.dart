@@ -71,7 +71,7 @@ abstract class NavigationIndicatorState<T extends NavigationIndicator>
 
   /// The axis of the navigation indicator based on the display mode.
   Axis get axis {
-    if (NavigationView.dataOf(context).displayMode == PaneDisplayMode.top) {
+    if (NavigationView.dataOf(context).displayMode.isHorizontalBar) {
       return Axis.vertical;
     }
     return Axis.horizontal;
@@ -415,7 +415,11 @@ class _StickyNavigationIndicatorState
           Axis.vertical => AlignmentDirectional.bottomCenter,
         },
         child: SizedBox(
-          width: isVertical ? kPaneItemTopMinWidth : null,
+          width: isVertical
+              ? (view.displayMode.paneItemAlignment == PaneItemAlignment.vertical
+                    ? 56.0
+                    : kPaneItemTopMinWidth)
+              : null,
           height: isHorizontal ? paneItemMinHeight : null,
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -429,7 +433,7 @@ class _StickyNavigationIndicatorState
                   var topPadding = widget.leftPadding;
                   var bottomPadding = widget.leftPadding;
 
-                  if (view.displayMode == PaneDisplayMode.minimal) {
+                  if (view.displayMode.isMinimal!) {
                     // On minimal mode, animation is disabled.
                     if (itemIndex == previousItemIndex) {
                       return const SizedBox.shrink();
