@@ -1067,41 +1067,51 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
     super.dispose();
   }
 
+  int _promotedInsertOffset = 0;
+
+  void _promoteSelectedRootIfNeeded({int extraOffset = 0}) {
+    if (widget.pane.selected == null ||
+        widget.pane.selected! >= widget.pane.effectiveItems.length) {
+      return;
+    }
+    NavigationPaneItem rootItem = widget.pane.selectedItem;
+    while (rootItem.parent != null) {
+      rootItem = rootItem.parent!;
+    }
+    final selectedItem = widget.pane.items.indexOf(rootItem);
+    final holdPos = _localItemHold.indexOf(selectedItem);
+
+    if (!selectedItem.isNegative &&
+        !_isAlwaysOverflow(rootItem) &&
+        !hiddenPaneItems.contains(0) &&
+        hiddenPaneItems.contains(holdPos)) {
+      generateLocalItemHold();
+
+      var insertPos = hiddenPaneItems.first - 1 - extraOffset;
+      while (insertPos >= 0 &&
+          (widget.pane.items[_localItemHold[insertPos]] is! PaneItem ||
+              _isAlwaysVisible(widget.pane.items[_localItemHold[insertPos]]))) {
+        insertPos--;
+      }
+      if (insertPos >= 0) {
+        _localItemHold
+          ..remove(selectedItem)
+          ..insert(insertPos, selectedItem);
+      }
+    }
+  }
+
   @override
   void didUpdateWidget(covariant _TopNavigationPane oldWidget) {
     if (oldWidget.pane.items.length != widget.pane.items.length) {
+      _promotedInsertOffset = 0;
       generateLocalItemHold();
     }
 
     if (widget.pane.selected != oldWidget.pane.selected &&
         widget.pane.selected != null) {
-      // Walk up parent chain so children inside an overflowed PaneItemExpander
-      // promote their root top-level item into the bar.
-      NavigationPaneItem rootItem = widget.pane.selectedItem;
-      while (rootItem.parent != null) {
-        rootItem = rootItem.parent!;
-      }
-      final selectedItem = widget.pane.items.indexOf(rootItem);
-      final holdPos = _localItemHold.indexOf(selectedItem);
-
-      if (!selectedItem.isNegative &&
-          !_isAlwaysOverflow(rootItem) &&
-          !hiddenPaneItems.contains(0) &&
-          hiddenPaneItems.contains(holdPos)) {
-        generateLocalItemHold();
-
-        var insertPos = hiddenPaneItems.first - 1;
-        while (insertPos >= 0 &&
-            (widget.pane.items[_localItemHold[insertPos]] is! PaneItem ||
-                _isAlwaysVisible(widget.pane.items[_localItemHold[insertPos]]))) {
-          insertPos--;
-        }
-        if (insertPos >= 0) {
-          _localItemHold
-            ..remove(selectedItem)
-            ..insert(insertPos, selectedItem);
-        }
-      }
+      _promotedInsertOffset = 0;
+      _promoteSelectedRootIfNeeded();
     }
 
     super.didUpdateWidget(oldWidget);
@@ -1202,13 +1212,40 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
                         .map((i) => _localItemHold.indexOf(visibleIndices[i]))
                         .where((i) => i >= 0)
                         .toList();
+
+                    // If the newly promoted item is wider than the item it
+                    // replaced and still overflowed, shift left by 1 more slot
+                    // so it remains visible right before `...`.
+                    if (widget.pane.selected != null &&
+                        widget.pane.selected! <
+                            widget.pane.effectiveItems.length &&
+                        _promotedInsertOffset < 2) {
+                      NavigationPaneItem rootItem = widget.pane.selectedItem;
+                      while (rootItem.parent != null) {
+                        rootItem = rootItem.parent!;
+                      }
+                      final selectedItem = widget.pane.items.indexOf(rootItem);
+                      final holdPos = _localItemHold.indexOf(selectedItem);
+                      if (!selectedItem.isNegative &&
+                          !_isAlwaysOverflow(rootItem) &&
+                          hiddenPaneItems.contains(holdPos) &&
+                          !hiddenPaneItems.contains(0)) {
+                        _promotedInsertOffset++;
+                        _promoteSelectedRootIfNeeded(
+                          extraOffset: _promotedInsertOffset,
+                        );
+                      }
+                    }
                   });
                 },
                 children: visibleIndices.map((index) {
                   final item = widget.pane.items[index];
-                  return SizedBox(
-                    height: height,
-                    child: _buildItem(item, height),
+                  return KeyedSubtree(
+                    key: ObjectKey(item),
+                    child: SizedBox(
+                      height: height,
+                      child: _buildItem(item, height),
+                    ),
                   );
                 }).toList(),
               ),
@@ -1464,18 +1501,31 @@ class _MenuFlyoutPaneItemExpanderState
     duration: const Duration(milliseconds: 100),
   );
 
-  bool _hasSelectedDescendant(NavigationPane? pane) {
-    if (pane == null) return false;
-    bool check(NavigationPaneItem item) {
-      if (item is PaneItemExpander) {
-        if (pane.isSelected(item)) return true;
-        return item.items.any(check);
+  bool _isMatchingItem(NavigationPaneItem a, NavigationPaneItem b) {
+    if (identical(a, b)) return true;
+    if (a.key != null && b.key != null) return a.key == b.key;
+    if (a is PaneItem && b is PaneItem) {
+      final titleA = a.title?._getProperty<String>();
+      final titleB = b.title?._getProperty<String>();
+      if (titleA != null && titleA.isNotEmpty && titleA == titleB) {
+        return true;
       }
-      if (item is PaneItem) return pane.isSelected(item);
+    }
+    return false;
+  }
+
+  bool _hasSelectedDescendant(NavigationPane? pane) {
+    if (pane == null ||
+        pane.selected == null ||
+        pane.selected! >= pane.effectiveItems.length) {
       return false;
     }
-
-    return widget.item.items.any(check);
+    var current = pane.selectedItem.parent;
+    while (current != null) {
+      if (_isMatchingItem(current, widget.item)) return true;
+      current = current.parent;
+    }
+    return false;
   }
 
   void toggleOpen() {
@@ -1513,28 +1563,16 @@ class _MenuFlyoutPaneItemExpanderState
         Builder(
           builder: (context) {
             final view = NavigationViewContext.of(context);
-            final isSelfSelected =
-                view.pane?.isSelected(widget.item) ?? false;
+            final livePane = view.pane;
+            final isSelfSelected = livePane != null &&
+                livePane.selected != null &&
+                livePane.selected! < livePane.effectiveItems.length &&
+                _isMatchingItem(livePane.selectedItem, widget.item);
             final showExpanderPill =
-                isSelfSelected || (!_open && _hasSelectedDescendant(view.pane));
-            final activeIcon =
-                (isSelfSelected ? widget.item.selectedIcon : widget.item.icon) ??
-                widget.item.icon;
-            // When `isSelfSelected` is true, `buildMenuFlyoutItem` will wrap
-            // `icon`/`selectedIcon` with the indicator itself. When `isSelfSelected`
-            // is false and a descendant is selected while collapsed, wrap here.
-            final expanderIcon = !isSelfSelected && showExpanderPill
-                ? _buildMenuLeadingWithIndicator(
-                    context: context,
-                    showIndicator: true,
-                    icon: activeIcon,
-                  )
-                : activeIcon;
+                _open || isSelfSelected || _hasSelectedDescendant(livePane);
 
             return widget.item
                 .copyWith(
-                  icon: expanderIcon,
-                  selectedIcon: expanderIcon,
                   trailing: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: toggleOpen,
@@ -1557,12 +1595,16 @@ class _MenuFlyoutPaneItemExpanderState
                     ),
                   ),
                 )
-                .buildMenuFlyoutItem(context, (item) {
-                  toggleOpen();
-                  if (widget.item.body != null) {
-                    widget.onPressed?.call();
-                  }
-                })
+                .buildMenuFlyoutItem(
+                  context,
+                  (item) {
+                    toggleOpen();
+                    if (widget.item.body != null) {
+                      widget.onPressed?.call();
+                    }
+                  },
+                  showExpanderPill,
+                )
                 .build(context);
           },
         ),

@@ -43,6 +43,7 @@ abstract class NavigationPaneItem with Diagnosticable {
   MenuFlyoutItemBase buildMenuFlyoutItem(
     BuildContext context, [
     ValueChanged<PaneItem>? onItemPressed,
+    bool forceShowIndicator = false,
   ]);
 }
 
@@ -708,12 +709,22 @@ class PaneItem extends NavigationPaneItem {
   MenuFlyoutItemBase buildMenuFlyoutItem(
     BuildContext context, [
     ValueChanged<PaneItem>? onItemPressed,
+    bool forceShowIndicator = false,
   ]) {
     assert(debugCheckHasFluentTheme(context));
     final theme = NavigationPaneTheme.of(context);
     final view = NavigationViewContext.of(context);
 
-    final selected = view.pane?.isSelected(this) ?? false;
+    final pane = view.pane;
+    final selected = pane != null &&
+        pane.selected != null &&
+        pane.selected! < pane.effectiveItems.length &&
+        (pane.isSelected(this) ||
+            (key != null && pane.selectedItem.key == key) ||
+            (title?._getProperty<String>() != null &&
+                title!._getProperty<String>()!.isNotEmpty &&
+                pane.selectedItem.title?._getProperty<String>() ==
+                    title!._getProperty<String>()));
     final activeIcon = (selected ? selectedIcon : icon) ?? icon;
 
     return MenuFlyoutItem(
@@ -721,7 +732,7 @@ class PaneItem extends NavigationPaneItem {
       closeAfterClick: false,
       leading: _buildMenuLeadingWithIndicator(
         context: context,
-        showIndicator: selected,
+        showIndicator: selected || forceShowIndicator,
         icon: activeIcon,
       ),
       text: title != null
@@ -831,6 +842,7 @@ class PaneItemSeparator extends NavigationPaneItem {
   MenuFlyoutItemBase buildMenuFlyoutItem(
     BuildContext context, [
     ValueChanged<PaneItem>? onItemPressed,
+    bool forceShowIndicator = false,
   ]) {
     return const MenuFlyoutSeparator();
   }
@@ -894,6 +906,7 @@ class PaneItemHeader extends NavigationPaneItem {
   MenuFlyoutItemBase buildMenuFlyoutItem(
     BuildContext context, [
     ValueChanged<PaneItem>? onItemPressed,
+    bool forceShowIndicator = false,
   ]) {
     return MenuFlyoutItemBuilder(
       builder: (context) {
@@ -1043,6 +1056,7 @@ class PaneItemExpander extends PaneItem {
   MenuFlyoutItemBase buildMenuFlyoutItem(
     BuildContext context, [
     ValueChanged<PaneItem>? onItemPressed,
+    bool forceShowIndicator = false,
   ]) {
     return _MenuFlyoutPaneItemExpander(
       item: this,
@@ -1497,6 +1511,7 @@ class PaneItemWidgetAdapter extends NavigationPaneItem {
   MenuFlyoutItemBase buildMenuFlyoutItem(
     BuildContext context, [
     ValueChanged<PaneItem>? onItemPressed,
+    bool forceShowIndicator = false,
   ]) {
     return MenuFlyoutItemBuilder(builder: build);
   }
