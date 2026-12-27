@@ -1251,10 +1251,6 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
   final _overflowKey = GlobalKey(debugLabel: 'BottomNavigationPane overflowKey');
   final _overflowController = FlyoutController();
 
-  /// Tracks a root item promoted from the overflow menu into the last
-  /// non-pinned visible slot so its selection indicator stays visible.
-  NavigationPaneItem? _promotedItem;
-
   bool _isAlwaysVisible(NavigationPaneItem item) =>
       item is PaneItem &&
       item.overflowBehavior == PaneItemOverflowBehavior.alwaysVisible;
@@ -1263,23 +1259,19 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
       item is PaneItem &&
       item.overflowBehavior == PaneItemOverflowBehavior.alwaysOverflow;
 
-  NavigationPaneItem _rootItemOf(NavigationPaneItem item) {
-    var root = item;
-    while (root.parent != null) {
-      root = root.parent!;
+  /// Returns true if [item] itself or any nested child inside a
+  /// [PaneItemExpander] is currently selected in [widget.pane].
+  bool _containsSelectedItem(NavigationPaneItem item) {
+    final selected = widget.pane.selected;
+    if (selected == null) return false;
+    if (item is PaneItemExpander) {
+      if (widget.pane.effectiveIndexOf(item) == selected) return true;
+      return item.items.any(_containsSelectedItem);
     }
-    return root;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.pane.selected != null) {
-      final root = _rootItemOf(widget.pane.selectedItem);
-      if (!_isAlwaysOverflow(root)) {
-        _promotedItem = root;
-      }
+    if (item is PaneItem) {
+      return widget.pane.effectiveIndexOf(item) == selected;
     }
+    return false;
   }
 
   @override
@@ -1288,23 +1280,7 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
     super.dispose();
   }
 
-  @override
-  void didUpdateWidget(covariant _BottomNavigationPane oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.pane.selected != oldWidget.pane.selected &&
-        widget.pane.selected != null) {
-      final root = _rootItemOf(widget.pane.selectedItem);
-      if (!_isAlwaysOverflow(root)) {
-        setState(() => _promotedItem = root);
-      }
-    }
-  }
-
   void _onPressed(PaneItem item) {
-    final root = _rootItemOf(item);
-    if (!_isAlwaysOverflow(root)) {
-      setState(() => _promotedItem = root);
-    }
     widget.pane.changeTo(item);
     if (_overflowController.isOpen) Navigator.of(context).pop();
   }
@@ -1355,7 +1331,6 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
         .where((i) => !_isAlwaysVisible(i) && !_isAlwaysOverflow(i))
         .toList();
 
-    // Base priority order: pinned items first, then auto items
     final orderedBarCandidates = [...pinnedItems, ...autoItems];
 
     return SizedBox(
@@ -1379,18 +1354,19 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
             final overflowAutoItems =
                 orderedBarCandidates.skip(visibleCount).toList();
 
-            // If an overflow auto item was selected, swap it into the last
-            // non-pinned visible slot (`C` -> `E`) and push `C` into overflow.
-            if (_promotedItem != null &&
-                overflowAutoItems.contains(_promotedItem)) {
+            // Promote whichever item in overflowAutoItems matches
+            // widget.pane.selected into the last non-pinned visible slot.
+            final overflowMatchIndex = overflowAutoItems.indexWhere(
+              _containsSelectedItem,
+            );
+            if (overflowMatchIndex >= 0) {
               final swapIndex =
                   barItems.lastIndexWhere((item) => !_isAlwaysVisible(item));
               if (swapIndex >= 0) {
                 final displaced = barItems[swapIndex];
-                barItems[swapIndex] = _promotedItem!;
-                overflowAutoItems
-                  ..remove(_promotedItem!)
-                  ..insert(0, displaced);
+                final promoted = overflowAutoItems.removeAt(overflowMatchIndex);
+                barItems[swapIndex] = promoted;
+                overflowAutoItems.insert(0, displaced);
               }
             }
 
