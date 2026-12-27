@@ -89,7 +89,7 @@ class PaneItemContentData {
   });
 
   /// The effective visual display mode for this layout frame.
-  final PaneDisplayMode displayMode;
+  final NavigationPaneDisplayMode displayMode;
 
   /// Whether the item is selected.
   final bool selected;
@@ -128,6 +128,7 @@ class PaneItem extends NavigationPaneItem {
   /// Creates a pane item.
   PaneItem({
     this.icon,
+    this.selectedIcon,
     this.body,
     super.key,
     this.title,
@@ -165,6 +166,11 @@ class PaneItem extends NavigationPaneItem {
   ///
   /// Usually an [Icon] widget
   final Widget? icon;
+
+  /// The icon used by this item when selected.
+  ///
+  /// If null, [icon] is used.
+  final Widget? selectedIcon;
 
   /// The info badge used by this item.
   ///
@@ -266,7 +272,7 @@ class PaneItem extends NavigationPaneItem {
     required BuildContext context,
     required bool selected,
     required VoidCallback? onPressed,
-    required PaneDisplayMode? displayMode,
+    required NavigationPaneDisplayMode? displayMode,
     required int itemIndex,
     bool? autofocus,
     bool showTextOnTop = true,
@@ -274,7 +280,7 @@ class PaneItem extends NavigationPaneItem {
   }) {
     final maybeView = NavigationView.dataOf(context);
     final mode = displayMode ?? maybeView.displayMode;
-    assert(mode != PaneDisplayMode.auto);
+    assert(mode != NavigationPaneDisplayMode.auto);
     assert(debugCheckHasFluentTheme(context));
 
     final theme = NavigationPaneTheme.of(context);
@@ -290,9 +296,11 @@ class PaneItem extends NavigationPaneItem {
     final effectiveTooltip = tooltip ?? (automaticTooltip ? titleText : null);
     final baseStyle = title?._getProperty<TextStyle>() ?? const TextStyle();
 
-    final isTop = mode == PaneDisplayMode.top;
-    final isMinimal = mode == PaneDisplayMode.minimal;
-    final isCompact = mode == PaneDisplayMode.compact;
+    final isTop = mode.isHorizontalBar;
+    final isMinimal = mode.isMinimal!;
+    final isVerticalItem =
+        mode.paneItemAlignment == PaneItemAlignment.vertical;
+    final effectiveIcon = (selected ? selectedIcon : icon) ?? icon;
 
     final onItemTapped =
         (onPressed == null && onTap == null) ||
@@ -319,8 +327,11 @@ class PaneItem extends NavigationPaneItem {
       focusEnabled: !isMinimal || maybeView.isMinimalPaneOpen,
       forceEnabled: enabled,
       builder: (context, states) {
+        final showLabel = isTop
+            ? (showTextOnTop && mode.showPaneItemLabel!)
+            : mode.showPaneItemLabel!;
         final shouldShowTooltip =
-            ((isTop && !showTextOnTop) || isCompact) &&
+            !showLabel &&
             effectiveTooltip != null &&
             effectiveTooltip.isNotEmpty &&
             !states.isDisabled;
@@ -349,7 +360,7 @@ class PaneItem extends NavigationPaneItem {
               )
             : null;
 
-        Widget buildContent(PaneDisplayMode contentMode) {
+        Widget buildContent(NavigationPaneDisplayMode contentMode) {
           final customContent = contentBuilder;
           if (customContent != null) {
             return customContent(
@@ -358,7 +369,7 @@ class PaneItem extends NavigationPaneItem {
                 displayMode: contentMode,
                 selected: selected,
                 depth: depth,
-                icon: icon,
+                icon: effectiveIcon,
                 title: title,
                 infoBadge: infoBadge,
                 trailing: trailing,
@@ -366,101 +377,159 @@ class PaneItem extends NavigationPaneItem {
             );
           }
 
-          switch (contentMode) {
-            case PaneDisplayMode.compact:
-              return Container(
-                key: key,
-                constraints: BoxConstraints(minHeight: paneItemMinHeight),
-                alignment: AlignmentDirectional.centerStart,
-                padding: theme.iconPadding ?? EdgeInsetsDirectional.zero,
-                child: infoBadge != null
-                    ? Stack(
-                        alignment: AlignmentDirectional.center,
-                        clipBehavior: Clip.none,
-                        children: [
-                          ?icon,
-                          PositionedDirectional(
-                            end: -10,
-                            top: -10,
-                            child: infoBadge!,
-                          ),
-                        ],
-                      )
-                    : icon,
+          final contentIsTop = contentMode.isHorizontalBar;
+          final contentIsVertical =
+              contentMode.paneItemAlignment == PaneItemAlignment.vertical;
+          final contentShowLabel = contentIsTop
+              ? (showTextOnTop && contentMode.showPaneItemLabel!)
+              : contentMode.showPaneItemLabel!;
+
+          if (contentIsVertical) {
+            Widget iconWidget = effectiveIcon ?? const SizedBox.shrink();
+            if (infoBadge != null) {
+              iconWidget = Stack(
+                alignment: AlignmentDirectional.center,
+                clipBehavior: Clip.none,
+                children: [
+                  iconWidget,
+                  PositionedDirectional(end: -8, top: -4, child: infoBadge!),
+                ],
               );
-            case PaneDisplayMode.minimal:
-            case PaneDisplayMode.expanded:
-              return ConstrainedBox(
-                key: key,
-                constraints: BoxConstraints(minHeight: paneItemMinHeight),
-                child: Row(
-                  children: [
-                    SizedBox(width: depth * 28),
-                    Padding(
-                      padding: theme.iconPadding ?? EdgeInsetsDirectional.zero,
-                      child: Center(child: icon),
+            }
+            return Container(
+              key: key,
+              constraints: BoxConstraints(
+                minHeight: contentIsTop ? 56 : paneItemMinHeight,
+                minWidth: contentIsTop ? 56 : 0,
+              ),
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 4,
+                vertical: 6,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  iconWidget,
+                  if (contentShowLabel && title != null) ...[
+                    const SizedBox(height: 4),
+                    DefaultTextStyle(
+                      style:
+                          (fluentTheme.typography.caption ??
+                                  const TextStyle(fontSize: 11))
+                              .copyWith(color: textStyle.color)
+                              .merge(baseStyle),
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      child: title!,
                     ),
-                    Expanded(child: textResult ?? const SizedBox.shrink()),
-                    if (infoBadge != null)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 8),
-                        child: infoBadge,
-                      ),
-                    if (trailing != null)
-                      IconTheme.merge(
-                        data: const IconThemeData(size: 16),
-                        child: trailing!,
-                      ),
                   ],
-                ),
-              );
-            case PaneDisplayMode.top:
-              final Widget result = ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: kPaneItemTopMinWidth,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: theme.iconPadding ?? EdgeInsetsDirectional.zero,
-                      child: Center(child: icon),
-                    ),
-                    if (showTextOnTop) ?textResult,
-                    if (trailing != null)
-                      IconTheme.merge(
-                        data: const IconThemeData(size: 16),
-                        child: trailing!,
-                      ),
-                  ],
-                ),
-              );
-              if (infoBadge != null) {
-                return Stack(
-                  key: key,
-                  clipBehavior: Clip.none,
-                  children: [
-                    result,
-                    PositionedDirectional(end: -3, child: infoBadge!),
-                  ],
-                );
-              }
-              return KeyedSubtree(key: key, child: result);
-            default:
-              throw UnsupportedError('$mode is not a supported type');
+                ],
+              ),
+            );
           }
+          if (contentIsTop) {
+            final Widget topResult = ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: kPaneItemTopMinWidth),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: theme.iconPadding ?? EdgeInsetsDirectional.zero,
+                    child: Center(child: effectiveIcon),
+                  ),
+                  if (contentShowLabel) ?textResult,
+                  if (trailing != null)
+                    IconTheme.merge(
+                      data: const IconThemeData(size: 16),
+                      child: trailing!,
+                    ),
+                ],
+              ),
+            );
+            if (infoBadge != null) {
+              return Stack(
+                key: key,
+                clipBehavior: Clip.none,
+                children: [
+                  topResult,
+                  PositionedDirectional(end: -3, child: infoBadge!),
+                ],
+              );
+            }
+            return KeyedSubtree(key: key, child: topResult);
+          }
+          if (!contentShowLabel) {
+            return Container(
+              key: key,
+              constraints: BoxConstraints(minHeight: paneItemMinHeight),
+              alignment: AlignmentDirectional.centerStart,
+              padding: theme.iconPadding ?? EdgeInsetsDirectional.zero,
+              child: infoBadge != null
+                  ? Stack(
+                      alignment: AlignmentDirectional.center,
+                      clipBehavior: Clip.none,
+                      children: [
+                        ?effectiveIcon,
+                        PositionedDirectional(
+                          end: -10,
+                          top: -10,
+                          child: infoBadge!,
+                        ),
+                      ],
+                    )
+                  : effectiveIcon,
+            );
+          }
+          return ConstrainedBox(
+            key: key,
+            constraints: BoxConstraints(minHeight: paneItemMinHeight),
+            child: Row(
+              children: [
+                SizedBox(width: depth * 28),
+                Padding(
+                  padding: theme.iconPadding ?? EdgeInsetsDirectional.zero,
+                  child: Center(child: effectiveIcon),
+                ),
+                Expanded(child: textResult ?? const SizedBox.shrink()),
+                if (infoBadge != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: infoBadge,
+                  ),
+                if (trailing != null)
+                  IconTheme.merge(
+                    data: const IconThemeData(size: 16),
+                    child: trailing!,
+                  ),
+              ],
+            ),
+          );
         }
 
         Widget result() {
-          if (mode != PaneDisplayMode.expanded) return buildContent(mode);
+          final isExpandedHorizontal =
+              mode.isVerticalRail &&
+              !isMinimal &&
+              !isVerticalItem &&
+              mode.showPaneItemLabel!;
+          if (!isExpandedHorizontal) return buildContent(mode);
 
           return LayoutBuilder(
             builder: (context, constraints) {
               final minimumExpandedWidth = depth * 28 + 130;
               return buildContent(
                 constraints.maxWidth >= minimumExpandedWidth
-                    ? PaneDisplayMode.expanded
-                    : PaneDisplayMode.compact,
+                    ? mode
+                    : NavigationPaneDisplayMode(
+                        position: mode.position,
+                        paneItemAlignment: mode.paneItemAlignment,
+                        isMinimal: mode.isMinimal,
+                        isLargeIcon: mode.isLargeIcon,
+                        showPaneItemLabel: false,
+                      ),
               );
             },
           );
@@ -506,7 +575,7 @@ class PaneItem extends NavigationPaneItem {
                     (selected
                         ? theme.selectedIconColor?.resolve(states)
                         : theme.unselectedIconColor?.resolve(states)),
-                size: textStyle.fontSize ?? 16.0,
+                size: mode.isLargeIcon! ? 24.0 : (textStyle.fontSize ?? 16.0),
               ),
               child: FocusBorder(
                 focused: states.isFocused,
@@ -555,6 +624,7 @@ class PaneItem extends NavigationPaneItem {
   PaneItem copyWith({
     Widget? title,
     Widget? icon,
+    Widget? selectedIcon,
     Widget? infoBadge,
     Widget? trailing,
     Widget? body,
@@ -574,6 +644,7 @@ class PaneItem extends NavigationPaneItem {
     return PaneItem(
       title: title ?? this.title,
       icon: icon ?? this.icon,
+      selectedIcon: selectedIcon ?? this.selectedIcon,
       infoBadge: infoBadge ?? this.infoBadge,
       trailing: trailing ?? this.trailing,
       body: body ?? this.body,
@@ -609,7 +680,7 @@ class PaneItem extends NavigationPaneItem {
       text: title != null
           ? Builder(
               builder: (context) {
-                final isTop = view.displayMode == PaneDisplayMode.top;
+                final isTop = view.displayMode.isHorizontalBar;
                 final baseStyle =
                     title?._getProperty<TextStyle>() ?? const TextStyle();
                 final states = HoverButton.of(context).states;
@@ -736,7 +807,7 @@ class PaneItemHeader extends NavigationPaneItem {
       constraints: const BoxConstraints(minHeight: kPaneItemHeaderMinHeight),
       padding: (theme.iconPadding ?? EdgeInsetsDirectional.zero)
           .add(
-            view.displayMode == PaneDisplayMode.top
+            view.displayMode.isHorizontalBar
                 ? EdgeInsetsDirectional.zero
                 : theme.headerPadding ?? EdgeInsetsDirectional.zero,
           )
@@ -746,7 +817,7 @@ class PaneItemHeader extends NavigationPaneItem {
         softWrap: false,
         maxLines: 1,
         overflow: TextOverflow.fade,
-        textAlign: view.displayMode == PaneDisplayMode.top
+        textAlign: view.displayMode.isHorizontalBar
             ? TextAlign.center
             : TextAlign.start,
         child: header,
@@ -790,6 +861,7 @@ class PaneItemAction extends PaneItem {
   /// Creates a pane item action.
   PaneItemAction({
     required super.icon,
+    super.selectedIcon,
     required VoidCallback super.onTap,
     super.key,
     super.body = const SizedBox.shrink(),
@@ -838,6 +910,7 @@ class PaneItemExpander extends PaneItem {
   /// keeping the navigation hierarchy shallow is recommended for better UX.
   PaneItemExpander({
     required super.icon,
+    super.selectedIcon,
     required this.items,
     super.body,
     super.key,
@@ -871,7 +944,7 @@ class PaneItemExpander extends PaneItem {
     required BuildContext context,
     required bool selected,
     required VoidCallback? onPressed,
-    required PaneDisplayMode? displayMode,
+    required NavigationPaneDisplayMode? displayMode,
     required int itemIndex,
     ValueChanged<PaneItem>? onItemPressed,
     bool? autofocus,
@@ -926,7 +999,7 @@ class _PaneItemExpander extends StatefulWidget {
 
   final PaneItem item;
   final List<NavigationPaneItem> items;
-  final PaneDisplayMode displayMode;
+  final NavigationPaneDisplayMode displayMode;
   final bool showTextOnTop;
   final bool selected;
   final VoidCallback? onPressed;
@@ -956,8 +1029,9 @@ class __PaneItemExpanderState extends State<_PaneItemExpander>
   /// Flyouts are used in compact and top modes where there isn't
   /// enough space to show expanded children inline.
   bool get useFlyout =>
-      widget.displayMode == PaneDisplayMode.compact ||
-      widget.displayMode == PaneDisplayMode.top;
+    widget.displayMode.isHorizontalBar ||
+    widget.displayMode.paneItemAlignment == PaneItemAlignment.vertical ||
+    !widget.displayMode.showPaneItemLabel!;
 
   late bool _open;
 
@@ -1041,9 +1115,13 @@ class __PaneItemExpanderState extends State<_PaneItemExpander>
 
         final textDirection = Directionality.of(context);
         flyoutController.showFlyout<void>(
-          placementMode: displayMode == PaneDisplayMode.compact
-              ? FlyoutPlacementMode.rightTop.resolve(textDirection)
-              : FlyoutPlacementMode.bottomCenter,
+          placementMode: displayMode.isHorizontalBar
+              ? (displayMode.position == PanePosition.bottom
+                    ? FlyoutPlacementMode.topCenter
+                    : FlyoutPlacementMode.bottomCenter)
+              : (displayMode.position == PanePosition.right
+                    ? FlyoutPlacementMode.leftTop.resolve(textDirection)
+                    : FlyoutPlacementMode.rightTop.resolve(textDirection)),
           forceAvailableSpace: true,
           barrierColor: Colors.transparent,
           builder: (context) {
@@ -1174,44 +1252,34 @@ class __PaneItemExpanderState extends State<_PaneItemExpander>
       return expanderWidget;
     }
 
-    final displayMode = view.displayMode;
-    switch (displayMode) {
-      case PaneDisplayMode.expanded:
-      case PaneDisplayMode.minimal:
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            expanderWidget,
-            AnimatedSize(
-              duration: theme.fastAnimationDuration,
-              curve: Curves.easeIn,
-              child: !isExpanded
-                  ? const SizedBox(width: double.infinity)
-                  : ClipRect(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: widget.items.map((childItem) {
-                          final childDepth = widget.depth + 1;
-                          return view.pane!._buildItem(
-                            childItem,
-                            depth: childDepth,
-                          );
-                        }).toList(),
-                      ),
-                    ),
-            ),
-          ],
-        );
-      case PaneDisplayMode.top:
-      case PaneDisplayMode.compact:
-        return FlyoutTarget(
-          controller: flyoutController,
-          child: expanderWidget,
-        );
-      case PaneDisplayMode.auto:
-        return expanderWidget;
+    if (useFlyout) {
+      return FlyoutTarget(controller: flyoutController, child: expanderWidget);
     }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        expanderWidget,
+        AnimatedSize(
+          duration: theme.fastAnimationDuration,
+          curve: Curves.easeIn,
+          child: !isExpanded
+              ? const SizedBox(width: double.infinity)
+              : ClipRect(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: widget.items.map((childItem) {
+                      final childDepth = widget.depth + 1;
+                      return view.pane!._buildItem(
+                        childItem,
+                        depth: childDepth,
+                      );
+                    }).toList(),
+                  ),
+                ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -1249,11 +1317,12 @@ class _PaneItemExpanderMenuItem extends MenuFlyoutItemBase {
                   : navigationTheme.unselectedIconColor?.resolve(states)),
           size: textStyle.fontSize ?? 16.0,
         );
+        final activeIcon = (isSelected ? item.selectedIcon : item.icon) ?? item.icon;
         return MenuFlyoutItem(
           selected: isSelected,
           onPressed: onPressed,
-          leading: item.icon != null
-              ? IconTheme.merge(data: iconTheme, child: item.icon!)
+          leading: activeIcon != null
+              ? IconTheme.merge(data: iconTheme, child: activeIcon)
               : null,
           text: DefaultTextStyle(
             style: textStyle,
@@ -1305,7 +1374,7 @@ class PaneItemWidgetAdapter extends NavigationPaneItem {
       key: key,
       padding: applyPadding
           ? (theme.iconPadding ?? EdgeInsetsDirectional.zero).add(
-              view.displayMode == PaneDisplayMode.top
+              view.displayMode.isHorizontalBar
                   ? EdgeInsetsDirectional.zero
                   : theme.headerPadding ?? EdgeInsetsDirectional.zero,
             )

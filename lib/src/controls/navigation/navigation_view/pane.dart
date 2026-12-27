@@ -1508,7 +1508,7 @@ class _OpenNavigationPaneState extends State<_OpenNavigationPane> {
                     margin: topPadding,
                     child: widget.pane.autoSuggestBox,
                   )
-                                else
+                else
                   Padding(
                     padding: topPadding,
                     child:

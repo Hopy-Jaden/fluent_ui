@@ -795,8 +795,8 @@ class NavigationViewState extends State<NavigationView> {
               },
             );
           } else {
-            // **2. Adapt contentShape rounded corner to match which edge the pane sits on**
-            // **(top/bottom bars use zero radius; left rounds topStart; right rounds topEnd).**
+            // Adapt contentShape rounded corner to match which edge the pane sits on
+            // (top/bottom bars use zero radius; left rounds topStart; right rounds topEnd).
             final contentShape =
                 widget.contentShape ??
                 RoundedRectangleBorder(
@@ -817,7 +817,6 @@ class NavigationViewState extends State<NavigationView> {
                             .resolve(direction),
                 );
 
-            // **3. Replace `_displayMode == PaneDisplayMode.minimal` with `_displayMode.isMinimal!`**
             final Widget content = _displayMode.isMinimal!
                 ? body
                 : DecoratedBox(
@@ -830,7 +829,6 @@ class NavigationViewState extends State<NavigationView> {
                     ),
                   );
 
-            // **4. Identify expanded horizontal mode via boolean properties instead of enum equality**
             final isExpandedMode =
                 _displayMode.isVerticalRail &&
                 !_displayMode.isMinimal! &&
@@ -844,8 +842,6 @@ class NavigationViewState extends State<NavigationView> {
               ).writeState(context, false, identifier: 'openModeOpen');
             }
 
-            // **5. Replace `switch (_displayMode)` with property-based layout branching**
-            // **supporting `top`, `bottom`, `minimal`, `compact` (and Teams `vertical` rail), and `open` (`left`/`right`).**
             if (_displayMode.isHorizontalBar) {
               _isTransitioning = false;
               final barWidget = _NavigationViewPaneScrollConfiguration(
@@ -864,15 +860,12 @@ class NavigationViewState extends State<NavigationView> {
                 ],
               );
             } else if (_displayMode.isMinimal!) {
-              // **6. Update `_buildMinimalView` internally to anchor overlay right when `position == PanePosition.right`**
               paneResult = _buildMinimalView(
                 context: context,
                 pane: pane,
                 content: content,
               );
             } else if (!isExpandedMode) {
-              // **7. Handles both legacy compact (`showPaneItemLabel == false`) and Teams rail (`paneItemAlignment == vertical`)**
-              // **Update `_buildCompactView` internally to place pane on the right when `position == PanePosition.right`**
               paneResult = _buildCompactView(
                 context: context,
                 pane: pane,
@@ -880,7 +873,7 @@ class NavigationViewState extends State<NavigationView> {
                 constraints: constraints,
               );
             } else {
-              // **8. Expanded horizontal side pane (`left` or `right`)**
+              // Expanded horizontal side pane (`left` or `right`)
               final openPane = _NavigationViewPaneScrollConfiguration(
                 controller: paneScrollController,
                 hasTitleBar: hasTitleBar,
@@ -939,7 +932,7 @@ class NavigationViewState extends State<NavigationView> {
           child: Mica(
             backgroundColor: theme.backgroundColor,
             child: NavigationViewContext(
-              // **10. Pass `NavigationPaneDisplayMode.open` (or a copyWith preserving position) when compactOverlayOpen is true**
+              // Pass `NavigationPaneDisplayMode.open` (or a copyWith preserving position) when compactOverlayOpen is true
               displayMode: compactOverlayOpen
                   ? NavigationPaneDisplayMode(
                       position: _displayMode.position,
