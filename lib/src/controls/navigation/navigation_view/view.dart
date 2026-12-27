@@ -852,19 +852,21 @@ class NavigationViewState extends State<NavigationView> {
 
             if (_displayMode.isHorizontalBar) {
               _isTransitioning = false;
+              final isBottom = _displayMode.position == PanePosition.bottom;
               final barWidget = _NavigationViewPaneScrollConfiguration(
                 controller: paneScrollController,
                 hasTitleBar: hasTitleBar,
-                child: _TopNavigationPane(pane: pane),
+                child: isBottom
+                    ? _BottomNavigationPane(pane: pane)
+                    : _TopNavigationPane(pane: pane),
               );
 
               paneResult = Column(
                 children: [
                   ?widget.titleBar,
-                  if (_displayMode.position == PanePosition.top) barWidget,
+                  if (!isBottom) barWidget,
                   Expanded(child: content),
-                  if (_displayMode.position == PanePosition.bottom)
-                    SafeArea(top: false, child: barWidget),
+                  if (isBottom) SafeArea(top: false, child: barWidget),
                 ],
               );
             } else if (_displayMode.isMinimal!) {

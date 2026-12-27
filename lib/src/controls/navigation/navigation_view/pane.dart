@@ -110,6 +110,7 @@ class NavigationPaneDisplayMode with Diagnosticable {
   final bool? showFooter;
   final bool? showSectionHeader;
   final bool? showSeparator;
+  final bool? overflowAtEnd;
 
   const NavigationPaneDisplayMode({
     this.position,
@@ -117,32 +118,20 @@ class NavigationPaneDisplayMode with Diagnosticable {
     this.isMinimal,
     this.isLargeIcon,
     this.showPaneItemLabel,
-    this.showHeader = true,
-    this.showFooter = true,
-    this.showSectionHeader = true,
-    this.showSeparator = true,
+    this.showHeader,
+    this.showFooter,
+    this.showSectionHeader,
+    this.showSeparator,
+    this.overflowAtEnd,
   });
 
-  const NavigationPaneDisplayMode._adaptive()
-      : position = null,
-        paneItemAlignment = null,
-        isMinimal = null,
-        isLargeIcon = null,
-        showPaneItemLabel = null,
-        showHeader = null,
-        showFooter = null,
-        showSectionHeader = null,
-        showSeparator = null;
-
-  /// Legacy WinUI 3 responsive preset (expanded -> compact -> minimal on the left)
+  /// WinUI 3 responsive preset:
+  /// expanded (>= 1008) -> compact (641-1007) -> minimal (<= 640)
   static const NavigationPaneDisplayMode auto = _WinUIAutoDisplayMode();
 
   /// Cross-platform responsive preset:
-  /// Desktop (>= 1008): left horizontal small icon
-  /// Tablet (641-1007): left vertical large icon
-  /// Mobile (<= 640): bottom vertical large icon
-  static const NavigationPaneDisplayMode adaptive =
-      NavigationPaneDisplayMode._adaptive();
+  /// expanded (>= 1008) -> rail (641-1007) -> bottom (<= 640)
+  static const NavigationPaneDisplayMode adaptive = NavigationPaneDisplayMode();
 
   static const expanded = NavigationPaneDisplayMode(
     position: PanePosition.left,
@@ -150,6 +139,11 @@ class NavigationPaneDisplayMode with Diagnosticable {
     isMinimal: false,
     isLargeIcon: false,
     showPaneItemLabel: true,
+    showHeader: true,
+    showFooter: true,
+    showSectionHeader: true,
+    showSeparator: true,
+    overflowAtEnd: false,
   );
 
   static const compact = NavigationPaneDisplayMode(
@@ -158,6 +152,11 @@ class NavigationPaneDisplayMode with Diagnosticable {
     isMinimal: false,
     isLargeIcon: false,
     showPaneItemLabel: false,
+    showHeader: true,
+    showFooter: true,
+    showSectionHeader: true,
+    showSeparator: true,
+    overflowAtEnd: false,
   );
 
   static const minimal = NavigationPaneDisplayMode(
@@ -166,6 +165,11 @@ class NavigationPaneDisplayMode with Diagnosticable {
     isMinimal: true,
     isLargeIcon: false,
     showPaneItemLabel: true,
+    showHeader: true,
+    showFooter: true,
+    showSectionHeader: true,
+    showSeparator: true,
+    overflowAtEnd: false,
   );
 
   static const top = NavigationPaneDisplayMode(
@@ -174,6 +178,37 @@ class NavigationPaneDisplayMode with Diagnosticable {
     isMinimal: false,
     isLargeIcon: false,
     showPaneItemLabel: true,
+    showHeader: true,
+    showFooter: true,
+    showSectionHeader: true,
+    showSeparator: true,
+    overflowAtEnd: false,
+  );
+
+  static const rail = NavigationPaneDisplayMode(
+    position: PanePosition.left,
+    paneItemAlignment: PaneItemAlignment.vertical,
+    isMinimal: false,
+    isLargeIcon: true,
+    showPaneItemLabel: true,
+    showHeader: true,
+    showFooter: true,
+    showSectionHeader: true,
+    showSeparator: true,
+    overflowAtEnd: false,
+  );
+
+  static const bottom = NavigationPaneDisplayMode(
+    position: PanePosition.bottom,
+    paneItemAlignment: PaneItemAlignment.vertical,
+    isMinimal: false,
+    isLargeIcon: true,
+    showPaneItemLabel: true,
+    showHeader: false,
+    showFooter: true,
+    showSectionHeader: false,
+    showSeparator: false,
+    overflowAtEnd: true,
   );
 
   bool get isHorizontalBar =>
@@ -187,43 +222,24 @@ class NavigationPaneDisplayMode with Diagnosticable {
     double compactModeThresholdWidth = kCompactModeThresholdWidth,
     double expandedModeThresholdWidth = kExpandedModeThresholdWidth,
   }) {
-    if (width >= expandedModeThresholdWidth) {
-      return NavigationPaneDisplayMode(
-        position: position ?? PanePosition.left,
-        paneItemAlignment: paneItemAlignment ?? PaneItemAlignment.horizontal,
-        isMinimal: isMinimal ?? false,
-        isLargeIcon: isLargeIcon ?? false,
-        showPaneItemLabel: showPaneItemLabel ?? true,
-        showHeader: showHeader ?? true,
-        showFooter: showFooter ?? true,
-        showSectionHeader: showSectionHeader ?? true,
-        showSeparator: showSeparator ?? true,
-      );
-    } else if (width > compactModeThresholdWidth) {
-      return NavigationPaneDisplayMode(
-        position: position ?? PanePosition.left,
-        paneItemAlignment: paneItemAlignment ?? PaneItemAlignment.vertical,
-        isMinimal: isMinimal ?? false,
-        isLargeIcon: isLargeIcon ?? true,
-        showPaneItemLabel: showPaneItemLabel ?? true,
-        showHeader: showHeader ?? true,
-        showFooter: showFooter ?? true,
-        showSectionHeader: showSectionHeader ?? true,
-        showSeparator: showSeparator ?? true,
-      );
-    } else {
-      return NavigationPaneDisplayMode(
-        position: position ?? PanePosition.bottom,
-        paneItemAlignment: paneItemAlignment ?? PaneItemAlignment.vertical,
-        isMinimal: isMinimal ?? false,
-        isLargeIcon: isLargeIcon ?? true,
-        showPaneItemLabel: showPaneItemLabel ?? true,
-        showHeader: showHeader ?? false,
-        showFooter: showFooter ?? true,
-        showSectionHeader: showSectionHeader ?? false,
-        showSeparator: showSeparator ?? false,
-      );
-    }
+    final base = width >= expandedModeThresholdWidth
+        ? expanded
+        : width > compactModeThresholdWidth
+            ? rail
+            : bottom;
+
+    return NavigationPaneDisplayMode(
+      position: position ?? base.position,
+      paneItemAlignment: paneItemAlignment ?? base.paneItemAlignment,
+      isMinimal: isMinimal ?? base.isMinimal,
+      isLargeIcon: isLargeIcon ?? base.isLargeIcon,
+      showPaneItemLabel: showPaneItemLabel ?? base.showPaneItemLabel,
+      showHeader: showHeader ?? base.showHeader,
+      showFooter: showFooter ?? base.showFooter,
+      showSectionHeader: showSectionHeader ?? base.showSectionHeader,
+      showSeparator: showSeparator ?? base.showSeparator,
+      overflowAtEnd: overflowAtEnd ?? base.overflowAtEnd,
+    );
   }
 
   @override
@@ -239,7 +255,8 @@ class NavigationPaneDisplayMode with Diagnosticable {
           showHeader == other.showHeader &&
           showFooter == other.showFooter &&
           showSectionHeader == other.showSectionHeader &&
-          showSeparator == other.showSeparator;
+          showSeparator == other.showSeparator &&
+          overflowAtEnd == other.overflowAtEnd;
 
   @override
   int get hashCode => Object.hash(
@@ -253,8 +270,8 @@ class NavigationPaneDisplayMode with Diagnosticable {
         showFooter,
         showSectionHeader,
         showSeparator,
+        overflowAtEnd,
       );
-
 }
 
 class _WinUIAutoDisplayMode extends NavigationPaneDisplayMode {
@@ -1202,6 +1219,123 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
                 return _buildItem(item, height);
               }),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavigationPane extends StatefulWidget {
+  _BottomNavigationPane({required this.pane}) : super(key: pane.key);
+
+  final NavigationPane pane;
+
+  @override
+  State<_BottomNavigationPane> createState() => _BottomNavigationPaneState();
+}
+
+class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
+  final _overflowKey = GlobalKey(debugLabel: 'BottomNavigationPane overflowKey');
+  final _overflowController = FlyoutController();
+
+  @override
+  void dispose() {
+    _overflowController.dispose();
+    super.dispose();
+  }
+
+  void _onPressed(PaneItem item) {
+    widget.pane.changeTo(item);
+    if (_overflowController.isOpen) Navigator.of(context).pop();
+  }
+
+  void _openOverflowFlyout(List<NavigationPaneItem> hiddenItems) {
+    final view = NavigationViewContext.of(context);
+    _overflowController.showFlyout<void>(
+      placementMode: FlyoutPlacementMode.topCenter,
+      forceAvailableSpace: true,
+      builder: (context) {
+        return NavigationViewContext.copy(
+          parent: view,
+          child: Builder(
+            builder: (context) {
+              return MenuFlyout(
+                items: hiddenItems
+                    .map((item) => item.buildMenuFlyoutItem(context, _onPressed))
+                    .toList(),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    assert(debugCheckHasFluentTheme(context));
+    final view = NavigationView.dataOf(context);
+    final showFooter = view.displayMode.showFooter ?? true;
+    final showSectionHeader = view.displayMode.showSectionHeader ?? false;
+    final showSeparator = view.displayMode.showSeparator ?? false;
+    final overflowAtEnd = view.displayMode.overflowAtEnd ?? true;
+
+    final defaultHeight =
+        view.displayMode.paneItemAlignment == PaneItemAlignment.vertical
+            ? kVerticalHorizontalNavigationPaneHeight
+            : kOneLineTileHeight;
+    final height = widget.pane.size?.topHeight ?? defaultHeight;
+
+    final visibleItems = <NavigationPaneItem>[
+      ...widget.pane.items,
+      if (showFooter) ...widget.pane.footerItems,
+    ].where((item) {
+      if (item is PaneItemHeader && !showSectionHeader) return false;
+      if (item is PaneItemSeparator && !showSeparator) return false;
+      return true;
+    }).toList();
+
+    return SizedBox(
+      key: widget.pane.paneKey,
+      height: height,
+      child: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            const minTabWidth = 64.0;
+            final maxSlots =
+                (constraints.maxWidth / minTabWidth).floor().clamp(1, 6);
+            final hasOverflow = visibleItems.length > maxSlots;
+            final visibleCount =
+                hasOverflow ? maxSlots - 1 : visibleItems.length;
+            final hiddenItems = hasOverflow
+                ? visibleItems.sublist(visibleCount)
+                : const <NavigationPaneItem>[];
+
+            final overflowButton = FlyoutTarget(
+              key: _overflowKey,
+              controller: _overflowController,
+              child: widget.pane.buildTopOverflowButton(
+                () => _openOverflowFlyout(hiddenItems),
+              ),
+            );
+
+            return Row(
+              children: [
+                if (hasOverflow && !overflowAtEnd)
+                  Expanded(child: overflowButton),
+                for (final item in visibleItems.take(visibleCount))
+                  Expanded(
+                    child: SizedBox(
+                      height: height,
+                      child: widget.pane._buildItem(item),
+                    ),
+                  ),
+                if (hasOverflow && overflowAtEnd)
+                  Expanded(child: overflowButton),
+              ],
+            );
+          },
         ),
       ),
     );
