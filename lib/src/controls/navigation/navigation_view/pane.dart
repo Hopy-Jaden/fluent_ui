@@ -89,11 +89,10 @@ class PaneItemInvokedEventArgs {
   auto,
 }*/
 
-/* TODO remove this comment and allow deprecated alias once library code migration is complete
+
 /// Deprecated alias for [NavigationPaneDisplayMode].
 @Deprecated('Use NavigationPaneDisplayMode instead')
 typedef PaneDisplayMode = NavigationPaneDisplayMode;
-*/
 
 enum PanePosition {left, right, top, bottom}
 
