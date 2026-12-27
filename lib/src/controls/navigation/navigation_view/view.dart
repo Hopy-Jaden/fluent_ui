@@ -314,6 +314,10 @@ class NavigationViewState extends State<NavigationView> {
                   isMinimal: false,
                   isLargeIcon: false,
                   showPaneItemLabel: true,
+                  showHeader: _displayMode.showHeader,
+                  showFooter: _displayMode.showFooter,
+                  showSectionHeader: _displayMode.showSectionHeader,
+                  showSeparator: _displayMode.showSeparator,
                 )
               : _displayMode,
         );
@@ -565,6 +569,10 @@ class NavigationViewState extends State<NavigationView> {
               isMinimal: false,
               isLargeIcon: false,
               showPaneItemLabel: true,
+              showHeader: _displayMode.showHeader,
+              showFooter: _displayMode.showFooter,
+              showSectionHeader: _displayMode.showSectionHeader,
+              showSeparator: _displayMode.showSeparator,
             )
           : _displayMode,
     );
@@ -940,6 +948,10 @@ class NavigationViewState extends State<NavigationView> {
                       isMinimal: false,
                       isLargeIcon: false,
                       showPaneItemLabel: true,
+                      showHeader: _displayMode.showHeader,
+                      showFooter: _displayMode.showFooter,
+                      showSectionHeader: _displayMode.showSectionHeader,
+                      showSeparator: _displayMode.showSeparator,
                     )
                   : _displayMode,
               isMinimalPaneOpen: isMinimalPaneOpen,

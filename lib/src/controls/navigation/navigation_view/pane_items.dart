@@ -327,7 +327,7 @@ class PaneItem extends NavigationPaneItem {
       focusEnabled: !isMinimal || maybeView.isMinimalPaneOpen,
       forceEnabled: enabled,
       builder: (context, states) {
-        final showLabel = isTop
+        final showLabel = (isTop && !isVerticalItem)
             ? (showTextOnTop && mode.showPaneItemLabel!)
             : mode.showPaneItemLabel!;
         final shouldShowTooltip =
@@ -380,7 +380,7 @@ class PaneItem extends NavigationPaneItem {
           final contentIsTop = contentMode.isHorizontalBar;
           final contentIsVertical =
               contentMode.paneItemAlignment == PaneItemAlignment.vertical;
-          final contentShowLabel = contentIsTop
+          final contentShowLabel = (contentIsTop && !contentIsVertical)
               ? (showTextOnTop && contentMode.showPaneItemLabel!)
               : contentMode.showPaneItemLabel!;
 

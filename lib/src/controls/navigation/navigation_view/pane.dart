@@ -106,6 +106,10 @@ class NavigationPaneDisplayMode with Diagnosticable {
   final bool? isMinimal;
   final bool? isLargeIcon;
   final bool? showPaneItemLabel;
+  final bool? showHeader;
+  final bool? showFooter;
+  final bool? showSectionHeader;
+  final bool? showSeparator;
 
   const NavigationPaneDisplayMode({
     this.position,
@@ -113,7 +117,22 @@ class NavigationPaneDisplayMode with Diagnosticable {
     this.isMinimal,
     this.isLargeIcon,
     this.showPaneItemLabel,
+    this.showHeader = true,
+    this.showFooter = true,
+    this.showSectionHeader = true,
+    this.showSeparator = true,
   });
+
+  const NavigationPaneDisplayMode._adaptive()
+      : position = null,
+        paneItemAlignment = null,
+        isMinimal = null,
+        isLargeIcon = null,
+        showPaneItemLabel = null,
+        showHeader = null,
+        showFooter = null,
+        showSectionHeader = null,
+        showSeparator = null;
 
   /// Legacy WinUI 3 responsive preset (expanded -> compact -> minimal on the left)
   static const NavigationPaneDisplayMode auto = _WinUIAutoDisplayMode();
@@ -122,7 +141,8 @@ class NavigationPaneDisplayMode with Diagnosticable {
   /// Desktop (>= 1008): left horizontal small icon
   /// Tablet (641-1007): left vertical large icon
   /// Mobile (<= 640): bottom vertical large icon
-  static const NavigationPaneDisplayMode adaptive = NavigationPaneDisplayMode();
+  static const NavigationPaneDisplayMode adaptive =
+      NavigationPaneDisplayMode._adaptive();
 
   static const expanded = NavigationPaneDisplayMode(
     position: PanePosition.left,
@@ -174,6 +194,10 @@ class NavigationPaneDisplayMode with Diagnosticable {
         isMinimal: isMinimal ?? false,
         isLargeIcon: isLargeIcon ?? false,
         showPaneItemLabel: showPaneItemLabel ?? true,
+        showHeader: showHeader ?? true,
+        showFooter: showFooter ?? true,
+        showSectionHeader: showSectionHeader ?? true,
+        showSeparator: showSeparator ?? true,
       );
     } else if (width > compactModeThresholdWidth) {
       return NavigationPaneDisplayMode(
@@ -182,6 +206,10 @@ class NavigationPaneDisplayMode with Diagnosticable {
         isMinimal: isMinimal ?? false,
         isLargeIcon: isLargeIcon ?? true,
         showPaneItemLabel: showPaneItemLabel ?? true,
+        showHeader: showHeader ?? true,
+        showFooter: showFooter ?? true,
+        showSectionHeader: showSectionHeader ?? true,
+        showSeparator: showSeparator ?? true,
       );
     } else {
       return NavigationPaneDisplayMode(
@@ -190,6 +218,10 @@ class NavigationPaneDisplayMode with Diagnosticable {
         isMinimal: isMinimal ?? false,
         isLargeIcon: isLargeIcon ?? true,
         showPaneItemLabel: showPaneItemLabel ?? true,
+        showHeader: showHeader ?? false,
+        showFooter: showFooter ?? true,
+        showSectionHeader: showSectionHeader ?? false,
+        showSeparator: showSeparator ?? false,
       );
     }
   }
@@ -203,7 +235,11 @@ class NavigationPaneDisplayMode with Diagnosticable {
           paneItemAlignment == other.paneItemAlignment &&
           isMinimal == other.isMinimal &&
           isLargeIcon == other.isLargeIcon &&
-          showPaneItemLabel == other.showPaneItemLabel;
+          showPaneItemLabel == other.showPaneItemLabel &&
+          showHeader == other.showHeader &&
+          showFooter == other.showFooter &&
+          showSectionHeader == other.showSectionHeader &&
+          showSeparator == other.showSeparator;
 
   @override
   int get hashCode => Object.hash(
@@ -213,7 +249,12 @@ class NavigationPaneDisplayMode with Diagnosticable {
         isMinimal,
         isLargeIcon,
         showPaneItemLabel,
+        showHeader,
+        showFooter,
+        showSectionHeader,
+        showSeparator,
       );
+
 }
 
 class _WinUIAutoDisplayMode extends NavigationPaneDisplayMode {
@@ -610,14 +651,19 @@ class NavigationPane with Diagnosticable {
   }) {
     return Builder(
       builder: (context) {
+        final view = NavigationView.dataOf(context);
         if (item is PaneItemHeader) {
           // Item Header is not visible on compact pane
-          if (compact) return const SizedBox();
+          if (compact || view.displayMode.showSectionHeader == false) {
+            return const SizedBox.shrink();
+          }
           return item.build(context, depth: depth);
         } else if (item is PaneItemSeparator) {
+          if (view.displayMode.showSeparator == false) {
+            return const SizedBox.shrink();
+          }
           return item.build(context, Axis.horizontal);
         } else if (item is PaneItem) {
-          final view = NavigationView.dataOf(context);
           final index = effectiveIndexOf(item);
           final selected = index == view.pane?.selected;
           return FocusTraversalOrder(
@@ -981,6 +1027,10 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
     if (item is PaneItemHeader) {
       return Builder(
         builder: (context) {
+          final view = NavigationView.dataOf(context);
+          if (view.displayMode.showSectionHeader == false) {
+            return const SizedBox.shrink();
+          }
           final theme = NavigationPaneTheme.of(context);
           final style =
               item.header._getProperty<TextStyle>() ??
@@ -989,10 +1039,6 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
 
           return Padding(
             padding: EdgeInsetsDirectional.only(
-              // TODO(bdlukaa): Remove this
-              // This is needed because we use [DynamicOverflow] to render the
-              // items
-              // This will center the item header
               top: (height - (style.fontSize ?? 14.0)) / 4,
             ),
             child: item.build(context),
@@ -1076,6 +1122,8 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
   Widget build(BuildContext context) {
     assert(debugCheckHasFluentTheme(context));
     final view = NavigationView.dataOf(context);
+    final showHeader = view.displayMode.showHeader ?? true;
+    final showFooter = view.displayMode.showFooter ?? true;
     final defaultHeight =
         view.displayMode.paneItemAlignment == PaneItemAlignment.vertical
         ? kVerticalHorizontalNavigationPaneHeight
@@ -1088,7 +1136,7 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
         policy: OrderedTraversalPolicy(),
         child: Row(
           children: [
-            if (widget.pane.leading != null)
+            if (widget.pane.leading != null && showHeader)
               Padding(
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: 8,
@@ -1096,7 +1144,7 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
                 ),
                 child: widget.pane.leading,
               ),
-            if (widget.pane.header != null)
+            if (widget.pane.header != null && showHeader)
               Padding(
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: 8,
@@ -1106,12 +1154,13 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
               ),
             Expanded(
               child: DynamicOverflow(
-                overflowWidgetAlignment:
+                alignment:
                     view.displayMode.position == PanePosition.bottom &&
                         view.displayMode.paneItemAlignment ==
                             PaneItemAlignment.vertical
-                    ? MainAxisAlignment.spaceEvenly
+                    ? MainAxisAlignment.center
                     : MainAxisAlignment.start,
+                overflowWidgetAlignment: MainAxisAlignment.start,
                 overflowWidget: FlyoutTarget(
                   key: overflowKey,
                   controller: overflowController,
@@ -1148,9 +1197,10 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
                 constraints: const BoxConstraints(minWidth: 100, maxWidth: 215),
                 child: widget.pane.autoSuggestBox,
               ),
-            ...widget.pane.footerItems.map((item) {
-              return _buildItem(item, height);
-            }),
+            if (showFooter)
+              ...widget.pane.footerItems.map((item) {
+                return _buildItem(item, height);
+              }),
           ],
         ),
       ),
@@ -1377,18 +1427,20 @@ class _CompactNavigationPane extends StatelessWidget {
                 ),
               ),
             ),
-            FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: ListView(
-                key: view._secondaryListKey,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                primary: false,
-                children: pane.footerItems
-                    .map((item) => pane._buildItem(item, compact: true))
-                    .toList(),
+            if (pane.footerItems.isNotEmpty &&
+                (data.displayMode.showFooter ?? true))
+              FocusTraversalGroup(
+                policy: OrderedTraversalPolicy(),
+                child: ListView(
+                  key: view._secondaryListKey,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  primary: false,
+                  children: pane.footerItems
+                      .map((item) => pane._buildItem(item, compact: true))
+                      .toList(),
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -1446,12 +1498,16 @@ class _OpenNavigationPaneState extends State<_OpenNavigationPane> {
         view.toggleButtonPosition == PaneToggleButtonPosition.pane
         ? Padding(padding: topPadding, child: widget.pane.toggleButton)
         : null;
-
     final paneWidth =
         widget.pane.size?.openPaneWidth ?? kOpenNavigationPaneWidth;
+    final showHeader =
+        widget.pane.header != null && (view.displayMode.showHeader ?? true);
+    final showFooter =
+        widget.pane.footerItems.isNotEmpty &&
+        (view.displayMode.showFooter ?? true);
 
     var paneHeaderHeight = widget.pane.size?.headerHeight;
-    if (widget.pane.header == null && menuButton == null) {
+    if (!showHeader && menuButton == null) {
       paneHeaderHeight = 0.0;
     }
 
@@ -1472,11 +1528,9 @@ class _OpenNavigationPaneState extends State<_OpenNavigationPane> {
                 // compact pane, so only a header without it gets one.
                 margin: widget.pane.autoSuggestBox != null
                     ? (menuButton == null ? theme.iconPadding : null)
-                    : (menuButton == null && widget.pane.header != null
-                          ? topPadding
-                          : null),
+                    : (menuButton == null && showHeader ? topPadding : null),
                 height: paneHeaderHeight,
-                child: widget.pane.header != null
+                child: showHeader
                     ? Row(
                         children: [
                           ?menuButton,
@@ -1539,21 +1593,22 @@ class _OpenNavigationPaneState extends State<_OpenNavigationPane> {
                   ),
                 ),
               ),
-              FocusTraversalGroup(
-                policy: OrderedTraversalPolicy(),
-                child: ListView.builder(
-                  key: view._secondaryListKey,
-                  primary: false,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: widget.pane.footerItems.length,
-                  itemBuilder: (context, index) {
-                    return widget.pane._buildItem(
-                      widget.pane.footerItems[index],
-                    );
-                  },
+              if (showFooter)
+                FocusTraversalGroup(
+                  policy: OrderedTraversalPolicy(),
+                  child: ListView.builder(
+                    key: view._secondaryListKey,
+                    primary: false,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: widget.pane.footerItems.length,
+                    itemBuilder: (context, index) {
+                      return widget.pane._buildItem(
+                        widget.pane.footerItems[index],
+                      );
+                    },
+                  ),
                 ),
-              ),
             ],
           );
         },
