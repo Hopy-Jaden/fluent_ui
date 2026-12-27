@@ -1517,44 +1517,56 @@ class _MenuFlyoutPaneItemExpanderState
                 view.pane?.isSelected(widget.item) ?? false;
             final showExpanderPill =
                 isSelfSelected || (!_open && _hasSelectedDescendant(view.pane));
+            final activeIcon =
+                (isSelfSelected ? widget.item.selectedIcon : widget.item.icon) ??
+                widget.item.icon;
+            // When `isSelfSelected` is true, `buildMenuFlyoutItem` will wrap
+            // `icon`/`selectedIcon` with the indicator itself. When `isSelfSelected`
+            // is false and a descendant is selected while collapsed, wrap here.
+            final expanderIcon = !isSelfSelected && showExpanderPill
+                ? _buildMenuLeadingWithIndicator(
+                    context: context,
+                    showIndicator: true,
+                    icon: activeIcon,
+                  )
+                : activeIcon;
 
-            return _wrapWithMenuSelectionIndicator(
-              context: context,
-              showIndicator: showExpanderPill,
-              child: widget.item
-                  .copyWith(
-                    trailing: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: toggleOpen,
-                      child: AnimatedBuilder(
-                        animation: controller,
-                        builder: (context, child) => RotationTransition(
-                          turns: controller.drive(
-                            Tween<double>(
-                              begin: _open ? 0 : 1.0,
-                              end: _open ? 0.5 : 0.5,
-                            ),
+            return widget.item
+                .copyWith(
+                  icon: expanderIcon,
+                  selectedIcon: expanderIcon,
+                  trailing: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: toggleOpen,
+                    child: AnimatedBuilder(
+                      animation: controller,
+                      builder: (context, child) => RotationTransition(
+                        turns: controller.drive(
+                          Tween<double>(
+                            begin: _open ? 0 : 1.0,
+                            end: _open ? 0.5 : 0.5,
                           ),
-                          child: child,
                         ),
-                        child: const WindowsIcon(
-                          WindowsIcons.chevron_down,
-                          fallbackIcon: FluentIcons.chevron_down,
-                          size: 10,
-                        ),
+                        child: child,
+                      ),
+                      child: const WindowsIcon(
+                        WindowsIcons.chevron_down,
+                        fallbackIcon: FluentIcons.chevron_down,
+                        size: 10,
                       ),
                     ),
-                  )
-                  .buildMenuFlyoutItem(context, (item) {
-                    toggleOpen();
-                    if (widget.item.body != null) {
-                      widget.onPressed?.call();
-                    }
-                  })
-                  .build(context),
-            );
+                  ),
+                )
+                .buildMenuFlyoutItem(context, (item) {
+                  toggleOpen();
+                  if (widget.item.body != null) {
+                    widget.onPressed?.call();
+                  }
+                })
+                .build(context);
           },
         ),
+
         AnimatedSize(
           duration: theme.fastAnimationDuration,
           curve: Curves.easeIn,
