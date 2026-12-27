@@ -714,57 +714,67 @@ class PaneItem extends NavigationPaneItem {
     final view = NavigationViewContext.of(context);
 
     final selected = view.pane?.isSelected(this) ?? false;
+    final showPill = this is! PaneItemExpander && selected;
 
-    return MenuFlyoutItem(
-      selected: selected,
-      closeAfterClick: false,
-      text: title != null
-          ? Builder(
-              builder: (context) {
-                final isTop = view.displayMode.isHorizontalBar;
-                final baseStyle =
-                    title?._getProperty<TextStyle>() ?? const TextStyle();
-                final states = HoverButton.of(context).states;
-                final textStyle = () {
-                  final style = !isTop
-                      ? (selected
-                            ? theme.selectedTextStyle?.resolve(states)
-                            : theme.unselectedTextStyle?.resolve(states))
-                      : (selected
-                            ? theme.selectedTopTextStyle?.resolve(states)
-                            : theme.unselectedTopTextStyle?.resolve(states));
-                  return style?.merge(baseStyle) ?? baseStyle;
-                }();
-                return Padding(
-                  padding: theme.labelPadding ?? EdgeInsetsDirectional.zero,
-                  child: DefaultTextStyle(
-                    style: textStyle,
-                    overflow: TextOverflow.fade,
-                    softWrap: false,
-                    textAlign: TextAlign.start,
-                    maxLines: 1,
-                    child: title!,
-                  ),
+    return MenuFlyoutItemBuilder(
+      builder: (context) {
+        return _wrapWithMenuSelectionIndicator(
+          context: context,
+          showIndicator: showPill,
+          child: MenuFlyoutItem(
+            selected: selected,
+            closeAfterClick: false,
+            text: title != null
+                ? Builder(
+                    builder: (context) {
+                      final isTop = view.displayMode.isHorizontalBar;
+                      final baseStyle =
+                          title?._getProperty<TextStyle>() ?? const TextStyle();
+                      final states = HoverButton.of(context).states;
+                      final textStyle = () {
+                        final style = !isTop
+                            ? (selected
+                                  ? theme.selectedTextStyle?.resolve(states)
+                                  : theme.unselectedTextStyle?.resolve(states))
+                            : (selected
+                                  ? theme.selectedTopTextStyle?.resolve(states)
+                                  : theme.unselectedTopTextStyle
+                                      ?.resolve(states));
+                        return style?.merge(baseStyle) ?? baseStyle;
+                      }();
+                      return Padding(
+                        padding:
+                            theme.labelPadding ?? EdgeInsetsDirectional.zero,
+                        child: DefaultTextStyle(
+                          style: textStyle,
+                          overflow: TextOverflow.fade,
+                          softWrap: false,
+                          textAlign: TextAlign.start,
+                          maxLines: 1,
+                          child: title!,
+                        ),
+                      );
+                    },
+                  )
+                : const SizedBox.shrink(),
+            onPressed: enabled ? () => onItemPressed?.call(this) : null,
+            trailing: () {
+              if (infoBadge != null && trailing == null) {
+                return infoBadge;
+              } else if (trailing != null && infoBadge == null) {
+                return trailing;
+              } else if (trailing != null && infoBadge != null) {
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [trailing!, infoBadge!],
                 );
-              },
-            )
-          : const SizedBox.shrink(),
-      onPressed: enabled ? () => onItemPressed?.call(this) : null,
-      trailing: () {
-        if (infoBadge != null && trailing == null) {
-          return infoBadge;
-        } else if (trailing != null && infoBadge == null) {
-          return trailing;
-        } else if (trailing != null && infoBadge != null) {
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [trailing!, infoBadge!],
-          );
-        } else {
-          return null;
-        }
-      }(),
-      // padding: padding,
+              } else {
+                return null;
+              }
+            }(),
+          ).build(context),
+        );
+      },
     );
   }
 }
@@ -1374,29 +1384,60 @@ class _PaneItemExpanderMenuItem extends MenuFlyoutItemBase {
                   : navigationTheme.unselectedIconColor?.resolve(states)),
           size: textStyle.fontSize ?? 16.0,
         );
-        final activeIcon = (isSelected ? item.selectedIcon : item.icon) ?? item.icon;
-        return MenuFlyoutItem(
-          selected: isSelected,
-          onPressed: onPressed,
-          leading: activeIcon != null
-              ? IconTheme.merge(data: iconTheme, child: activeIcon)
-              : null,
-          text: DefaultTextStyle(
-            style: textStyle,
-            child: item.title ?? const SizedBox.shrink(),
-          ),
-          trailing: () {
-            if (item.infoBadge != null) {
-              return Padding(
-                padding: const EdgeInsetsDirectional.only(start: 8),
-                child: item.infoBadge,
-              );
-            }
-          }(),
-        ).build(context);
+        final activeIcon =
+            (isSelected ? item.selectedIcon : item.icon) ?? item.icon;
+        return _wrapWithMenuSelectionIndicator(
+          context: context,
+          showIndicator: isSelected,
+          child: MenuFlyoutItem(
+            selected: isSelected,
+            onPressed: onPressed,
+            leading: activeIcon != null
+                ? IconTheme.merge(data: iconTheme, child: activeIcon)
+                : null,
+            text: DefaultTextStyle(
+              style: textStyle,
+              child: item.title ?? const SizedBox.shrink(),
+            ),
+            trailing: () {
+              if (item.infoBadge != null) {
+                return Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
+                  child: item.infoBadge,
+                );
+              }
+            }(),
+          ).build(context),
+        );
       },
     );
   }
+}
+
+Widget _wrapWithMenuSelectionIndicator({
+  required BuildContext context,
+  required bool showIndicator,
+  required Widget child,
+}) {
+  if (!showIndicator) return child;
+  final theme = NavigationPaneTheme.of(context);
+  return Stack(
+    alignment: AlignmentDirectional.centerStart,
+    children: [
+      child,
+      PositionedDirectional(
+        start: 4,
+        child: Container(
+          width: 3,
+          height: 16,
+          decoration: BoxDecoration(
+            color: theme.highlightColor,
+            borderRadius: BorderRadius.circular(100),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Display a widget as a PaneItem without addressing an index to it.

@@ -1464,6 +1464,20 @@ class _MenuFlyoutPaneItemExpanderState
     duration: const Duration(milliseconds: 100),
   );
 
+  bool _hasSelectedDescendant(NavigationPane? pane) {
+    if (pane == null) return false;
+    bool check(NavigationPaneItem item) {
+      if (item is PaneItemExpander) {
+        if (pane.isSelected(item)) return true;
+        return item.items.any(check);
+      }
+      if (item is PaneItem) return pane.isSelected(item);
+      return false;
+    }
+
+    return widget.item.items.any(check);
+  }
+
   void toggleOpen() {
     if (!mounted) return;
     setState(() => _open = !_open);
@@ -1498,35 +1512,47 @@ class _MenuFlyoutPaneItemExpanderState
       children: [
         Builder(
           builder: (context) {
-            return widget.item
-                .copyWith(
-                  trailing: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: toggleOpen,
-                    child: AnimatedBuilder(
-                      animation: controller,
-                      builder: (context, child) => RotationTransition(
-                        turns: controller.drive(
-                          Tween<double>(
-                            begin: _open ? 0 : 1.0,
-                            end: _open ? 0.5 : 0.5,
+            final view = NavigationViewContext.of(context);
+            final isSelfSelected =
+                view.pane?.isSelected(widget.item) ?? false;
+            final showExpanderPill =
+                isSelfSelected || (!_open && _hasSelectedDescendant(view.pane));
+
+            return _wrapWithMenuSelectionIndicator(
+              context: context,
+              showIndicator: showExpanderPill,
+              child: widget.item
+                  .copyWith(
+                    trailing: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: toggleOpen,
+                      child: AnimatedBuilder(
+                        animation: controller,
+                        builder: (context, child) => RotationTransition(
+                          turns: controller.drive(
+                            Tween<double>(
+                              begin: _open ? 0 : 1.0,
+                              end: _open ? 0.5 : 0.5,
+                            ),
                           ),
+                          child: child,
                         ),
-                        child: child,
-                      ),
-                      child: const WindowsIcon(
-                        WindowsIcons.chevron_down,
-                        fallbackIcon: FluentIcons.chevron_down,
-                        size: 10,
+                        child: const WindowsIcon(
+                          WindowsIcons.chevron_down,
+                          fallbackIcon: FluentIcons.chevron_down,
+                          size: 10,
+                        ),
                       ),
                     ),
-                  ),
-                )
-                .buildMenuFlyoutItem(context, (item) {
-                  toggleOpen();
-                  widget.onPressed?.call();
-                })
-                .build(context);
+                  )
+                  .buildMenuFlyoutItem(context, (item) {
+                    toggleOpen();
+                    if (widget.item.body != null) {
+                      widget.onPressed?.call();
+                    }
+                  })
+                  .build(context),
+            );
           },
         ),
         AnimatedSize(
