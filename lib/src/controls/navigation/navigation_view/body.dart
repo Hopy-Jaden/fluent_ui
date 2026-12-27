@@ -154,7 +154,7 @@ class _NavigationBodyState extends State<_NavigationBody> {
               duration: duration,
               curve: curve,
               transitionBuilder: widget.transitionBuilder,
-              isTop: view.displayMode == PaneDisplayMode.top,
+              isTop: view.displayMode.isHorizontalBar,
               fromLeft: view.previousItemIndex > (view.pane?.selected ?? 0),
               onKeepAlive: () => _keepAlive(entry.key),
               onReleaseKeepAlive: () => _releaseKeepAlive(entry.key),
@@ -305,7 +305,7 @@ class NavigationViewContext extends InheritedWidget {
   }
 
   /// The current pane display mode according to the current state.
-  final PaneDisplayMode displayMode;
+  final NavigationPaneDisplayMode displayMode;
 
   /// Whether the minimal pane is open or not
   final bool isMinimalPaneOpen;
@@ -350,7 +350,12 @@ class NavigationViewContext extends InheritedWidget {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(EnumProperty<PaneDisplayMode>('displayMode', displayMode))
+      ..add(
+        DiagnosticsProperty<NavigationPaneDisplayMode>(
+          'displayMode',
+          displayMode,
+        ),
+      )
       ..add(FlagProperty('hasPane', value: pane != null, ifTrue: 'has pane'))
       ..add(
         FlagProperty(
