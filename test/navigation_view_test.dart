@@ -1949,39 +1949,48 @@ void main() {
     );
 
     test(
-      'NavigationPaneDisplayMode.adaptive resolves cross-platform defaults',
+      'NavigationPaneDisplayMode.adaptive resolves expanded -> rail -> bottom',
       () {
-        // Desktop (>= 1008): left + horizontal + small icon
-        final desktop = NavigationPaneDisplayMode.adaptive.resolve(1200);
-        expect(desktop.position, PanePosition.left);
-        expect(desktop.paneItemAlignment, PaneItemAlignment.horizontal);
-        expect(desktop.isMinimal, isFalse);
-        expect(desktop.isLargeIcon, isFalse);
-        expect(desktop.showPaneItemLabel, isTrue);
+        // Desktop (>= 1008): expanded
+        expect(
+          NavigationPaneDisplayMode.adaptive.resolve(1200),
+          NavigationPaneDisplayMode.expanded,
+        );
 
-        // Tablet (641-1007): left + vertical + large icon (Teams style)
+        // Tablet (641-1007): rail (left + vertical + large icon)
         final tablet = NavigationPaneDisplayMode.adaptive.resolve(800);
+        expect(tablet, NavigationPaneDisplayMode.rail);
         expect(tablet.position, PanePosition.left);
         expect(tablet.paneItemAlignment, PaneItemAlignment.vertical);
         expect(tablet.isMinimal, isFalse);
         expect(tablet.isLargeIcon, isTrue);
         expect(tablet.showPaneItemLabel, isTrue);
+        expect(tablet.showHeader, isTrue);
+        expect(tablet.showFooter, isTrue);
+        expect(tablet.overflowAtEnd, isFalse);
 
-        // Mobile (<= 640): bottom + vertical + large icon (OneDrive mobile style)
+        // Mobile (<= 640): bottom (bottom + vertical + large icon)
         final mobile = NavigationPaneDisplayMode.adaptive.resolve(400);
+        expect(mobile, NavigationPaneDisplayMode.bottom);
         expect(mobile.position, PanePosition.bottom);
         expect(mobile.paneItemAlignment, PaneItemAlignment.vertical);
         expect(mobile.isMinimal, isFalse);
         expect(mobile.isLargeIcon, isTrue);
         expect(mobile.showPaneItemLabel, isTrue);
+        expect(mobile.showHeader, isFalse);
+        expect(mobile.showFooter, isTrue);
+        expect(mobile.overflowAtEnd, isTrue);
 
         // Partial override keeps explicit values and resolves nulls adaptively
         final partial = const NavigationPaneDisplayMode(
           position: PanePosition.right,
+          showHeader: true,
         ).resolve(400);
         expect(partial.position, PanePosition.right);
         expect(partial.paneItemAlignment, PaneItemAlignment.vertical);
         expect(partial.isLargeIcon, isTrue);
+        expect(partial.showHeader, isTrue);
+        expect(partial.overflowAtEnd, isTrue);
       },
     );
 
@@ -2048,8 +2057,93 @@ void main() {
       );
     });
 
+    testWidgets('NavigationPaneDisplayMode.rail renders vertical large icons', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        FluentApp(
+          home: SizedBox(
+            width: 1200,
+            height: 800,
+            child: NavigationView(
+              pane: NavigationPane(
+                selected: 0,
+                displayMode: NavigationPaneDisplayMode.rail,
+                items: [
+                  PaneItem(
+                    icon: const Icon(FluentIcons.home),
+                    title: const Text('Home'),
+                    body: const SizedBox(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Label is stacked vertically below the icon
+      final iconRect = tester.getRect(find.byIcon(FluentIcons.home));
+      final labelRect = tester.getRect(find.text('Home'));
+      expect(labelRect.top, greaterThanOrEqualTo(iconRect.bottom));
+
+      // IconTheme resolves to 24.0px for isLargeIcon: true
+      final iconTheme = IconTheme.of(
+        tester.element(find.byIcon(FluentIcons.home)),
+      );
+      expect(iconTheme.size, 24.0);
+    });
+
+    testWidgets('showHeader and showFooter control pane chrome visibility', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        FluentApp(
+          home: SizedBox(
+            width: 1200,
+            height: 800,
+            child: NavigationView(
+              pane: NavigationPane(
+                selected: 0,
+                displayMode: const NavigationPaneDisplayMode(
+                  position: PanePosition.left,
+                  paneItemAlignment: PaneItemAlignment.horizontal,
+                  isMinimal: false,
+                  isLargeIcon: false,
+                  showPaneItemLabel: true,
+                  showHeader: false,
+                  showFooter: false,
+                ),
+                header: const Text('Hidden Header'),
+                items: [
+                  PaneItem(
+                    icon: const Icon(FluentIcons.home),
+                    title: const Text('Home'),
+                    body: const SizedBox(),
+                  ),
+                ],
+                footerItems: [
+                  PaneItem(
+                    icon: const Icon(FluentIcons.settings),
+                    title: const Text('Hidden Footer'),
+                    body: const SizedBox(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hidden Header'), findsNothing);
+      expect(find.text('Hidden Footer'), findsNothing);
+      expect(find.text('Home'), findsOneWidget);
+    });
+
     testWidgets(
-      'Teams desktop rail (left + vertical + large icon) renders properly',
+      'visibleWhen overrides defaultIsVisibleIn across display modes',
       (tester) async {
         await tester.pumpWidget(
           FluentApp(
@@ -2059,14 +2153,16 @@ void main() {
               child: NavigationView(
                 pane: NavigationPane(
                   selected: 0,
-                  displayMode: const NavigationPaneDisplayMode(
-                    position: PanePosition.left,
-                    paneItemAlignment: PaneItemAlignment.vertical,
-                    isMinimal: false,
-                    isLargeIcon: true,
-                    showPaneItemLabel: true,
-                  ),
+                  displayMode: NavigationPaneDisplayMode.rail,
                   items: [
+                    PaneItemHeader(header: const Text('Hidden Section')),
+                    PaneItemWidgetAdapter(
+                      child: const Text('Default Hidden Widget'),
+                    ),
+                    PaneItemWidgetAdapter(
+                      visibleWhen: (mode) => true,
+                      child: const Text('Forced Visible Widget'),
+                    ),
                     PaneItem(
                       icon: const Icon(FluentIcons.home),
                       title: const Text('Home'),
@@ -2080,24 +2176,101 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Label is stacked vertically below the icon
-        final iconRect = tester.getRect(find.byIcon(FluentIcons.home));
-        final labelRect = tester.getRect(find.text('Home'));
-        expect(labelRect.top, greaterThanOrEqualTo(iconRect.bottom));
-
-        // IconTheme resolves to 24.0px for isLargeIcon: true
-        final iconTheme = IconTheme.of(
-          tester.element(find.byIcon(FluentIcons.home)),
-        );
-        expect(iconTheme.size, 24.0);
+        expect(find.text('Hidden Section'), findsNothing);
+        expect(find.text('Default Hidden Widget'), findsNothing);
+        expect(find.text('Forced Visible Widget'), findsOneWidget);
       },
     );
 
+    testWidgets(
+      'Bottom mode honors PaneItemOverflowBehavior and promotes selected overflow item',
+      (tester) async {
+        var selected = 0;
+
+        await tester.pumpWidget(
+          FluentApp(
+            home: StatefulBuilder(
+              builder: (context, setState) => Center(
+                child: SizedBox(
+                  width: 360,
+                  height: 700,
+                  child: NavigationView(
+                    pane: NavigationPane(
+                      selected: selected,
+                      onChanged: (index) => setState(() => selected = index),
+                      displayMode: NavigationPaneDisplayMode.bottom,
+                      items: [
+                        PaneItem(
+                          icon: const Icon(FluentIcons.home),
+                          title: const Text('Home'),
+                          overflowBehavior:
+                              PaneItemOverflowBehavior.alwaysVisible,
+                          body: const Center(child: Text('Home Page')),
+                        ),
+                        PaneItem(
+                          icon: const Icon(FluentIcons.archive),
+                          title: const Text('Archive'),
+                          overflowBehavior:
+                              PaneItemOverflowBehavior.alwaysOverflow,
+                          body: const Center(child: Text('Archive Page')),
+                        ),
+                        PaneItem(
+                          icon: const Icon(FluentIcons.document),
+                          title: const Text('Docs'),
+                          body: const Center(child: Text('Docs Page')),
+                        ),
+                        PaneItem(
+                          icon: const Icon(FluentIcons.photo2),
+                          title: const Text('Photos'),
+                          body: const Center(child: Text('Photos Page')),
+                        ),
+                        PaneItem(
+                          icon: const Icon(FluentIcons.calendar),
+                          title: const Text('Calendar'),
+                          body: const Center(child: Text('Calendar Page')),
+                        ),
+                      ],
+                      footerItems: [
+                        PaneItem(
+                          icon: const Icon(FluentIcons.settings),
+                          title: const Text('Settings'),
+                          overflowBehavior:
+                              PaneItemOverflowBehavior.alwaysVisible,
+                          body: const Center(child: Text('Settings Page')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // Width 360px / 96px = 3 slots -> 2 visible items (Home, Settings) + More
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('Settings'), findsOneWidget);
+        expect(find.text('Archive'), findsNothing);
+        expect(find.byIcon(WindowsIcons.more), findsOneWidget);
+        // Open overflow flyout and tap Calendar
+        await tester.tap(find.byIcon(WindowsIcons.more));
+        await tester.pumpAndSettle();
+        expect(find.text('Archive'), findsOneWidget);
+        expect(find.text('Calendar'), findsOneWidget);
+        await tester.tap(find.text('Calendar'));
+        await tester.pumpAndSettle();
+        expect(selected, 4);
+        expect(find.text('Calendar Page'), findsOneWidget);
+        // Pinned Home and Settings remain visible; Calendar is promoted into the bar
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('Settings'), findsOneWidget);
+        expect(find.text('Calendar'), findsOneWidget);
+      },
+    );
     testWidgets('PaneItem swaps icon to selectedIcon when selected', (
       tester,
     ) async {
       var selected = 0;
-
       await tester.pumpWidget(
         FluentApp(
           home: StatefulBuilder(
@@ -2126,17 +2299,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-
       // Index 0 is selected: home_solid + unselected settings icon shown
       expect(find.byIcon(FluentIcons.home_solid), findsOneWidget);
       expect(find.byIcon(FluentIcons.home), findsNothing);
       expect(find.byIcon(FluentIcons.settings), findsOneWidget);
       expect(find.byIcon(FluentIcons.settings_add), findsNothing);
-
       // Tap Settings (index 1): swaps icons
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
-
       expect(find.byIcon(FluentIcons.home), findsOneWidget);
       expect(find.byIcon(FluentIcons.home_solid), findsNothing);
       expect(find.byIcon(FluentIcons.settings_add), findsOneWidget);
