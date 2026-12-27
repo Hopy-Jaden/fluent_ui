@@ -528,17 +528,21 @@ class NavigationPane with Diagnosticable {
   static Widget defaultBuildTopOverflowButton(VoidCallback openFlyout) {
     return Builder(
       builder: (context) {
+        final mode = NavigationView.dataOf(context).displayMode;
         return PaneItem(
           icon: const WindowsIcon(
             WindowsIcons.more,
             fallbackIcon: FluentIcons.more,
           ),
+          title: mode.paneItemAlignment == PaneItemAlignment.vertical
+              ? Text(FluentLocalizations.of(context).moreText)
+              : null,
         ).build(
           context: context,
           selected: false,
           onPressed: openFlyout,
-          showTextOnTop: false,
-          displayMode: NavigationView.dataOf(context).displayMode,
+          showTextOnTop: mode.paneItemAlignment == PaneItemAlignment.vertical,
+          displayMode: mode,
           itemIndex: -1,
         );
       },
@@ -1003,8 +1007,20 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
 
   List<int> hiddenPaneItems = [];
   late List<int> _localItemHold;
+
+  bool _isAlwaysOverflow(NavigationPaneItem item) =>
+      item is PaneItem &&
+      item.overflowBehavior == PaneItemOverflowBehavior.alwaysOverflow;
+
+  bool _isAlwaysVisible(NavigationPaneItem item) =>
+      item is PaneItem &&
+      item.overflowBehavior == PaneItemOverflowBehavior.alwaysVisible;
+
   void generateLocalItemHold() {
-    _localItemHold = List.generate(widget.pane.items.length, (index) => index);
+    _localItemHold = List.generate(
+      widget.pane.items.length,
+      (index) => index,
+    ).where((i) => !_isAlwaysOverflow(widget.pane.items[i])).toList();
   }
 
   @override
@@ -1018,7 +1034,7 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
     if (overflowController.isOpen) Navigator.of(context).pop();
   }
 
-    Widget _buildItem(NavigationPaneItem item, double height) {
+  Widget _buildItem(NavigationPaneItem item, double height) {
     return Builder(
       builder: (context) {
         final view = NavigationView.dataOf(context);
@@ -1053,43 +1069,54 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
 
   @override
   void didUpdateWidget(covariant _TopNavigationPane oldWidget) {
-    // update the items
     if (oldWidget.pane.items.length != widget.pane.items.length) {
       generateLocalItemHold();
     }
 
-    // if the selected item changed
-    if (widget.pane.selected != oldWidget.pane.selected) {
-      final selectedItem = widget.pane.items.indexOf(widget.pane.selectedItem);
+    if (widget.pane.selected != oldWidget.pane.selected &&
+        widget.pane.selected != null) {
+      // Walk up parent chain so children inside an overflowed PaneItemExpander
+      // promote their root top-level item into the bar.
+      NavigationPaneItem rootItem = widget.pane.selectedItem;
+      while (rootItem.parent != null) {
+        rootItem = rootItem.parent!;
+      }
+      final selectedItem = widget.pane.items.indexOf(rootItem);
+      final holdPos = _localItemHold.indexOf(selectedItem);
 
-      // if the selected item is part of the middle items and
-      // if there is a non-hidden item
-      // and if the selected item is hidden
       if (!selectedItem.isNegative &&
+          !_isAlwaysOverflow(rootItem) &&
           !hiddenPaneItems.contains(0) &&
-          hiddenPaneItems.contains(_localItemHold.indexOf(selectedItem))) {
+          hiddenPaneItems.contains(holdPos)) {
         generateLocalItemHold();
 
-        var item = hiddenPaneItems.first - 1;
-        while (widget.pane.items[item] is! PaneItem) {
-          item--;
-          if (item.isNegative) {
-            item++;
-            break;
-          }
+        var insertPos = hiddenPaneItems.first - 1;
+        while (insertPos >= 0 &&
+            (widget.pane.items[_localItemHold[insertPos]] is! PaneItem ||
+                _isAlwaysVisible(widget.pane.items[_localItemHold[insertPos]]))) {
+          insertPos--;
         }
-
-        _localItemHold
-          ..remove(selectedItem)
-          ..insert(item, selectedItem);
+        if (insertPos >= 0) {
+          _localItemHold
+            ..remove(selectedItem)
+            ..insert(insertPos, selectedItem);
+        }
       }
     }
 
     super.didUpdateWidget(oldWidget);
   }
 
-  void openOverflowFlyout() {
+  void openOverflowFlyout(List<NavigationPaneItem> forcedOverflowItems) {
     final view = NavigationViewContext.of(context);
+    final dynamicHidden = hiddenPaneItems.isNotEmpty
+        ? _localItemHold
+            .sublist(hiddenPaneItems.first)
+            .map((i) => widget.pane.items[i])
+            .toList()
+        : const <NavigationPaneItem>[];
+    final allOverflowItems = [...dynamicHidden, ...forcedOverflowItems];
+
     overflowController.showFlyout<void>(
       placementMode: view.displayMode.position == PanePosition.bottom
           ? FlyoutPlacementMode.topCenter
@@ -1101,10 +1128,9 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
           child: Builder(
             builder: (context) {
               return MenuFlyout(
-                items: _localItemHold.sublist(hiddenPaneItems.first).map((i) {
-                  final item = widget.pane.items[i];
-                  return item.buildMenuFlyoutItem(context, _onPressed);
-                }).toList(),
+                items: allOverflowItems
+                    .map((item) => item.buildMenuFlyoutItem(context, _onPressed))
+                    .toList(),
               );
             },
           ),
@@ -1124,6 +1150,17 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
         ? kVerticalHorizontalNavigationPaneHeight
         : kOneLineTileHeight;
     final height = widget.pane.size?.topHeight ?? defaultHeight;
+
+    final visibleIndices = _localItemHold
+        .where((index) => widget.pane.items[index].isVisibleIn(view.displayMode))
+        .toList();
+    final forcedOverflowItems = widget.pane.items
+        .where(
+          (item) =>
+              _isAlwaysOverflow(item) && item.isVisibleIn(view.displayMode),
+        )
+        .toList();
+
     return SizedBox(
       key: widget.pane.paneKey,
       height: height,
@@ -1149,35 +1186,25 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
               ),
             Expanded(
               child: DynamicOverflow(
-                alignment:
-                    view.displayMode.position == PanePosition.bottom &&
-                        view.displayMode.paneItemAlignment ==
-                            PaneItemAlignment.vertical
-                    ? MainAxisAlignment.center
-                    : MainAxisAlignment.start,
+                alignment: MainAxisAlignment.start,
                 overflowWidgetAlignment: MainAxisAlignment.start,
                 overflowWidget: FlyoutTarget(
                   key: overflowKey,
                   controller: overflowController,
-                  child: widget.pane.buildTopOverflowButton(openOverflowFlyout),
+                  child: widget.pane.buildTopOverflowButton(
+                    () => openOverflowFlyout(forcedOverflowItems),
+                  ),
                 ),
                 overflowChangedCallback: (hiddenItems) {
                   setState(() {
-                    // indexes should always be valid
-                    assert(() {
-                      for (var i = 0; i < hiddenItems.length; i++) {
-                        if (hiddenItems[i] < 0 ||
-                            hiddenItems[i] >= widget.pane.items.length) {
-                          return false;
-                        }
-                      }
-                      return true;
-                    }());
-
-                    hiddenPaneItems = hiddenItems;
+                    hiddenPaneItems = hiddenItems
+                        .where((i) => i < visibleIndices.length)
+                        .map((i) => _localItemHold.indexOf(visibleIndices[i]))
+                        .where((i) => i >= 0)
+                        .toList();
                   });
                 },
-                children: _localItemHold.map((index) {
+                children: visibleIndices.map((index) {
                   final item = widget.pane.items[index];
                   return SizedBox(
                     height: height,
@@ -1186,6 +1213,14 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
                 }).toList(),
               ),
             ),
+            if (forcedOverflowItems.isNotEmpty && hiddenPaneItems.isEmpty)
+              FlyoutTarget(
+                key: overflowKey,
+                controller: overflowController,
+                child: widget.pane.buildTopOverflowButton(
+                  () => openOverflowFlyout(forcedOverflowItems),
+                ),
+              ),
             if (widget.pane.autoSuggestBox != null)
               Container(
                 margin: const EdgeInsetsDirectional.only(start: 30),
@@ -1216,13 +1251,60 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
   final _overflowKey = GlobalKey(debugLabel: 'BottomNavigationPane overflowKey');
   final _overflowController = FlyoutController();
 
+  /// Tracks a root item promoted from the overflow menu into the last
+  /// non-pinned visible slot so its selection indicator stays visible.
+  NavigationPaneItem? _promotedItem;
+
+  bool _isAlwaysVisible(NavigationPaneItem item) =>
+      item is PaneItem &&
+      item.overflowBehavior == PaneItemOverflowBehavior.alwaysVisible;
+
+  bool _isAlwaysOverflow(NavigationPaneItem item) =>
+      item is PaneItem &&
+      item.overflowBehavior == PaneItemOverflowBehavior.alwaysOverflow;
+
+  NavigationPaneItem _rootItemOf(NavigationPaneItem item) {
+    var root = item;
+    while (root.parent != null) {
+      root = root.parent!;
+    }
+    return root;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.pane.selected != null) {
+      final root = _rootItemOf(widget.pane.selectedItem);
+      if (!_isAlwaysOverflow(root)) {
+        _promotedItem = root;
+      }
+    }
+  }
+
   @override
   void dispose() {
     _overflowController.dispose();
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(covariant _BottomNavigationPane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.pane.selected != oldWidget.pane.selected &&
+        widget.pane.selected != null) {
+      final root = _rootItemOf(widget.pane.selectedItem);
+      if (!_isAlwaysOverflow(root)) {
+        setState(() => _promotedItem = root);
+      }
+    }
+  }
+
   void _onPressed(PaneItem item) {
+    final root = _rootItemOf(item);
+    if (!_isAlwaysOverflow(root)) {
+      setState(() => _promotedItem = root);
+    }
     widget.pane.changeTo(item);
     if (_overflowController.isOpen) Navigator.of(context).pop();
   }
@@ -1262,10 +1344,19 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
             : kOneLineTileHeight;
     final height = widget.pane.size?.topHeight ?? defaultHeight;
 
-    final visibleItems = <NavigationPaneItem>[
+    final allCandidates = <NavigationPaneItem>[
       ...widget.pane.items,
       if (showFooter) ...widget.pane.footerItems,
     ].where((item) => item.isVisibleIn(view.displayMode)).toList();
+
+    final pinnedItems = allCandidates.where(_isAlwaysVisible).toList();
+    final forcedOverflow = allCandidates.where(_isAlwaysOverflow).toList();
+    final autoItems = allCandidates
+        .where((i) => !_isAlwaysVisible(i) && !_isAlwaysOverflow(i))
+        .toList();
+
+    // Base priority order: pinned items first, then auto items
+    final orderedBarCandidates = [...pinnedItems, ...autoItems];
 
     return SizedBox(
       key: widget.pane.paneKey,
@@ -1277,12 +1368,33 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
             const minTabWidth = 64.0;
             final maxSlots =
                 (constraints.maxWidth / minTabWidth).floor().clamp(1, 6);
-            final hasOverflow = visibleItems.length > maxSlots;
-            final visibleCount =
-                hasOverflow ? maxSlots - 1 : visibleItems.length;
-            final hiddenItems = hasOverflow
-                ? visibleItems.sublist(visibleCount)
-                : const <NavigationPaneItem>[];
+            final hasOverflow =
+                orderedBarCandidates.length + forcedOverflow.length > maxSlots;
+            final visibleCount = hasOverflow
+                ? (maxSlots - 1).clamp(1, orderedBarCandidates.length)
+                : orderedBarCandidates.length;
+
+            final barItems =
+                orderedBarCandidates.take(visibleCount).toList();
+            final overflowAutoItems =
+                orderedBarCandidates.skip(visibleCount).toList();
+
+            // If an overflow auto item was selected, swap it into the last
+            // non-pinned visible slot (`C` -> `E`) and push `C` into overflow.
+            if (_promotedItem != null &&
+                overflowAutoItems.contains(_promotedItem)) {
+              final swapIndex =
+                  barItems.lastIndexWhere((item) => !_isAlwaysVisible(item));
+              if (swapIndex >= 0) {
+                final displaced = barItems[swapIndex];
+                barItems[swapIndex] = _promotedItem!;
+                overflowAutoItems
+                  ..remove(_promotedItem!)
+                  ..insert(0, displaced);
+              }
+            }
+
+            final hiddenItems = [...overflowAutoItems, ...forcedOverflow];
 
             final overflowButton = FlyoutTarget(
               key: _overflowKey,
@@ -1295,8 +1407,10 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
             return Row(
               children: [
                 if (hasOverflow && !overflowAtEnd)
-                  Expanded(child: overflowButton),
-                for (final item in visibleItems.take(visibleCount))
+                  Expanded(
+                    child: SizedBox(height: height, child: overflowButton),
+                  ),
+                for (final item in barItems)
                   Expanded(
                     child: SizedBox(
                       height: height,
@@ -1304,7 +1418,9 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
                     ),
                   ),
                 if (hasOverflow && overflowAtEnd)
-                  Expanded(child: overflowButton),
+                  Expanded(
+                    child: SizedBox(height: height, child: overflowButton),
+                  ),
               ],
             );
           },

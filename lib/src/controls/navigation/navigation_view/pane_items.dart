@@ -134,6 +134,20 @@ class PaneItemContentData {
 ///
 /// This is the only [NavigationPaneItem] that is affected by [NavigationIndicator]s
 ///
+/// Controls how a [PaneItem] behaves when space is limited in a horizontal
+/// navigation bar (such as top or bottom display modes).
+enum PaneItemOverflowBehavior {
+  /// Automatically shown in the bar if space permits, otherwise moved to
+  /// the overflow menu.
+  auto,
+
+  /// Always pinned as a visible tab in the bar (never moved to overflow).
+  alwaysVisible,
+
+  /// Always placed inside the overflow menu instead of the main bar.
+  alwaysOverflow,
+}
+
 /// See also:
 ///
 ///   * [PaneItemSeparator], used to group navigation items
@@ -163,6 +177,7 @@ class PaneItem extends NavigationPaneItem {
     this.automaticTooltip = true,
     this.semanticLabel,
     this.contentBuilder,
+    this.overflowBehavior = PaneItemOverflowBehavior.auto,
   });
 
   /// The title used by this item. If the display mode is top
@@ -267,6 +282,10 @@ class PaneItem extends NavigationPaneItem {
   /// Selection, focus, semantics, indicator, hover, press, keyboard invocation,
   /// hierarchy, and history behavior remain managed by [NavigationView].
   final PaneItemContentBuilder? contentBuilder;
+
+  /// Controls whether this item stays pinned, overflows automatically, or is
+  /// always placed in the overflow menu in horizontal bars.
+  final PaneItemOverflowBehavior overflowBehavior;
 
   /// Builds the pane item widget for display in the navigation pane.
   ///
@@ -659,6 +678,7 @@ class PaneItem extends NavigationPaneItem {
     String? semanticLabel,
     PaneItemContentBuilder? contentBuilder,
     bool Function(NavigationPaneDisplayMode mode)? visibleWhen,
+    PaneItemOverflowBehavior? overflowBehavior,
   }) {
     return PaneItem(
       title: title ?? this.title,
@@ -680,6 +700,7 @@ class PaneItem extends NavigationPaneItem {
       semanticLabel: semanticLabel ?? this.semanticLabel,
       contentBuilder: contentBuilder ?? this.contentBuilder,
       visibleWhen: visibleWhen ?? this.visibleWhen,
+      overflowBehavior: overflowBehavior ?? this.overflowBehavior,
     );
   }
 
@@ -912,6 +933,7 @@ class PaneItemAction extends PaneItem {
     super.semanticLabel,
     super.contentBuilder,
     super.selectsOnInvoked = false,
+    super.overflowBehavior,
   });
 }
 
@@ -957,6 +979,7 @@ class PaneItemExpander extends PaneItem {
     super.tileColor,
     super.selectedTileColor,
     super.onTap,
+    super.overflowBehavior,
     this.initiallyExpanded = false,
   });
 
