@@ -1340,15 +1340,17 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
         policy: OrderedTraversalPolicy(),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            const minTabWidth = 64.0;
-            final maxSlots =
-                (constraints.maxWidth / minTabWidth).floor().clamp(1, 6);
-            final hasOverflow =
-                orderedBarCandidates.length + forcedOverflow.length > maxSlots;
+            const minTabWidth = 76.0;
+            const maxTabWidth = 112.0;
+            final totalItems =
+                orderedBarCandidates.length + forcedOverflow.length;
+            final maxSlots = (constraints.maxWidth / minTabWidth)
+                .floor()
+                .clamp(1, totalItems.clamp(1, 100));
+            final hasOverflow = totalItems > maxSlots;
             final visibleCount = hasOverflow
                 ? (maxSlots - 1).clamp(1, orderedBarCandidates.length)
                 : orderedBarCandidates.length;
-
             final barItems =
                 orderedBarCandidates.take(visibleCount).toList();
             final overflowAutoItems =
@@ -1380,24 +1382,34 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
               ),
             );
 
-            return Row(
-              children: [
-                if (hasOverflow && !overflowAtEnd)
-                  Expanded(
-                    child: SizedBox(height: height, child: overflowButton),
-                  ),
-                for (final item in barItems)
-                  Expanded(
-                    child: SizedBox(
-                      height: height,
-                      child: widget.pane._buildItem(item),
-                    ),
-                  ),
-                if (hasOverflow && overflowAtEnd)
-                  Expanded(
-                    child: SizedBox(height: height, child: overflowButton),
-                  ),
-              ],
+            final slotCount =
+                barItems.length + (hasOverflow ? 1 : 0);
+            final targetBarWidth = (slotCount * maxTabWidth)
+                .clamp(0.0, constraints.maxWidth);
+
+            return Center(
+              child: SizedBox(
+                width: targetBarWidth,
+                child: Row(
+                  children: [
+                    if (hasOverflow && !overflowAtEnd)
+                      Expanded(
+                        child: SizedBox(height: height, child: overflowButton),
+                      ),
+                    for (final item in barItems)
+                      Expanded(
+                        child: SizedBox(
+                          height: height,
+                          child: widget.pane._buildItem(item),
+                        ),
+                      ),
+                    if (hasOverflow && overflowAtEnd)
+                      Expanded(
+                        child: SizedBox(height: height, child: overflowButton),
+                      ),
+                  ],
+                ),
+              ),
             );
           },
         ),
