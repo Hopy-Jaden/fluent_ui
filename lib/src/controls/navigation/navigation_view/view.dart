@@ -220,7 +220,7 @@ class NavigationView extends StatefulWidget {
   /// If the display mode is set to minimal, this is called when the pane is opened
   /// or closed. If the pane is closed, [PaneDisplayMode.minimal] is returned.
   /// If the pane is open, [PaneDisplayMode.expanded] is returned.
-  final ValueChanged<PaneDisplayMode>? onDisplayModeChanged;
+  final ValueChanged<NavigationPaneDisplayMode>? onDisplayModeChanged;
 
   /// Gets the current navigation view state.
   ///
@@ -303,11 +303,19 @@ class NavigationViewState extends State<NavigationView> {
   bool get isMinimalPaneOpen => _minimalPaneOpen;
   set isMinimalPaneOpen(bool open) {
     if (open && !(widget.pane?.toggleable ?? true)) return;
-    if (_displayMode == PaneDisplayMode.minimal) {
+    if (_displayMode.isMinimal!) {
       if (_minimalPaneOpen != open) {
         setState(() => _minimalPaneOpen = open);
         widget.onDisplayModeChanged?.call(
-          open ? PaneDisplayMode.expanded : PaneDisplayMode.minimal,
+          open
+              ? NavigationPaneDisplayMode(
+                  position: _displayMode.position,
+                  paneItemAlignment: PaneItemAlignment.horizontal,
+                  isMinimal: false,
+                  isLargeIcon: false,
+                  showPaneItemLabel: true,
+                )
+              : _displayMode,
         );
       }
     } else {
@@ -319,14 +327,14 @@ class NavigationViewState extends State<NavigationView> {
 
   late bool _compactOverlayOpen;
 
+  bool get _isCompactOrExpandedRail =>
+      _displayMode.isVerticalRail && !_displayMode.isMinimal!;
+
   /// Whether the compact pane is open.
   ///
   /// Always false if the current display mode is not open nor compact
   bool get compactOverlayOpen {
-    if ([
-      PaneDisplayMode.expanded,
-      PaneDisplayMode.compact,
-    ].contains(_displayMode)) {
+    if (_isCompactOrExpandedRail) {
       return _compactOverlayOpen;
     }
     _compactOverlayOpen = false;
@@ -336,10 +344,7 @@ class NavigationViewState extends State<NavigationView> {
   set compactOverlayOpen(bool value) {
     if (value && !(widget.pane?.toggleable ?? true)) return;
     if (value == _compactOverlayOpen) return;
-    if ([
-      PaneDisplayMode.expanded,
-      PaneDisplayMode.compact,
-    ].contains(_displayMode)) {
+    if (_isCompactOrExpandedRail) {
       setState(() {
         _compactOverlayOpen = value;
         _isTransitioning = true;
@@ -361,42 +366,41 @@ class NavigationViewState extends State<NavigationView> {
   ///
   /// Expanded panes are always open. Top panes cannot be opened. Compact and
   /// minimal modes report whether their overlay is open.
-  bool get isPaneOpen => switch (_displayMode) {
-    PaneDisplayMode.expanded => true,
-    PaneDisplayMode.compact => compactOverlayOpen,
-    PaneDisplayMode.minimal => isMinimalPaneOpen,
-    PaneDisplayMode.top || PaneDisplayMode.auto => false,
-  };
+    bool get isPaneOpen {
+    if (_displayMode.isHorizontalBar) return false;
+    if (_displayMode.isMinimal!) return isMinimalPaneOpen;
+    if (_displayMode.paneItemAlignment == PaneItemAlignment.vertical ||
+        !_displayMode.showPaneItemLabel!) {
+      return compactOverlayOpen;
+    }
+    return true;
+  }
+
 
   /// Opens the compact or minimal overlay pane.
   ///
   /// This does nothing when [NavigationPane.toggleable] is false, in expanded
   /// mode (already open), or in top mode.
   void openPane() {
-    if (!(widget.pane?.toggleable ?? true)) return;
-    switch (_displayMode) {
-      case PaneDisplayMode.compact:
-        compactOverlayOpen = true;
-      case PaneDisplayMode.minimal:
-        isMinimalPaneOpen = true;
-      case PaneDisplayMode.expanded:
-      case PaneDisplayMode.top:
-      case PaneDisplayMode.auto:
-        return;
+    if (!(widget.pane?.toggleable ?? true) || _displayMode.isHorizontalBar) {
+      return;
+    }
+    if (_displayMode.isMinimal!) {
+      isMinimalPaneOpen = true;
+    } else if (_displayMode.paneItemAlignment == PaneItemAlignment.vertical ||
+        !_displayMode.showPaneItemLabel!) {
+      compactOverlayOpen = true;
     }
   }
 
   /// Closes the compact or minimal overlay pane.
   void closePane() {
-    switch (_displayMode) {
-      case PaneDisplayMode.compact:
-        compactOverlayOpen = false;
-      case PaneDisplayMode.minimal:
-        isMinimalPaneOpen = false;
-      case PaneDisplayMode.expanded:
-      case PaneDisplayMode.top:
-      case PaneDisplayMode.auto:
-        return;
+    if (_displayMode.isHorizontalBar) return;
+    if (_displayMode.isMinimal!) {
+      isMinimalPaneOpen = false;
+    } else if (_displayMode.paneItemAlignment == PaneItemAlignment.vertical ||
+        !_displayMode.showPaneItemLabel!) {
+      compactOverlayOpen = false;
     }
   }
 
@@ -418,8 +422,10 @@ class NavigationViewState extends State<NavigationView> {
   /// An open compact or minimal overlay is closed before history is changed.
   void pop() {
     if (isPaneOpen &&
-        (_displayMode == PaneDisplayMode.compact ||
-            _displayMode == PaneDisplayMode.minimal)) {
+        _displayMode.isVerticalRail &&
+        (_displayMode.isMinimal! ||
+            _displayMode.paneItemAlignment == PaneItemAlignment.vertical ||
+            !_displayMode.showPaneItemLabel!)) {
       closePane();
       return;
     }
@@ -542,13 +548,25 @@ class NavigationViewState extends State<NavigationView> {
   ///
   /// If the display mode is not compact, this does nothing.
   void toggleCompactOpenMode() {
-    if (_displayMode != PaneDisplayMode.compact ||
-        !(widget.pane?.toggleable ?? true)) {
+    final isCompactRail =
+        _displayMode.isVerticalRail &&
+        !_displayMode.isMinimal! &&
+        (_displayMode.paneItemAlignment == PaneItemAlignment.vertical ||
+            !_displayMode.showPaneItemLabel!);
+    if (!isCompactRail || !(widget.pane?.toggleable ?? true)) {
       return;
     }
     compactOverlayOpen = !compactOverlayOpen;
     widget.onDisplayModeChanged?.call(
-      compactOverlayOpen ? PaneDisplayMode.expanded : PaneDisplayMode.compact,
+      compactOverlayOpen
+          ? NavigationPaneDisplayMode(
+              position: _displayMode.position,
+              paneItemAlignment: PaneItemAlignment.horizontal,
+              isMinimal: false,
+              isLargeIcon: false,
+              showPaneItemLabel: true,
+            )
+          : _displayMode,
     );
   }
 
@@ -559,8 +577,7 @@ class NavigationViewState extends State<NavigationView> {
   ///
   /// If the display mode is not minimal, this does nothing.
   void toggleMinimalPane() {
-    if (_displayMode != PaneDisplayMode.minimal ||
-        !(widget.pane?.toggleable ?? true)) {
+    if (!_displayMode.isMinimal! || !(widget.pane?.toggleable ?? true)) {
       return;
     }
     isMinimalPaneOpen = !isMinimalPaneOpen;
@@ -575,16 +592,13 @@ class NavigationViewState extends State<NavigationView> {
   ///   * [toggleCompactOpenMode], to toggle the compact open mode
   ///   * [toggleMinimalPane], to toggle the minimal pane open mode
   void togglePane() {
-    if (!(widget.pane?.toggleable ?? true)) return;
-    switch (_displayMode) {
-      case PaneDisplayMode.compact:
-      case PaneDisplayMode.expanded:
-        toggleCompactOpenMode();
-      case PaneDisplayMode.minimal:
-        toggleMinimalPane();
-      case PaneDisplayMode.top:
-      case PaneDisplayMode.auto:
-        return;
+    if (!(widget.pane?.toggleable ?? true) || _displayMode.isHorizontalBar) {
+      return;
+    }
+    if (_displayMode.isMinimal!) {
+      toggleMinimalPane();
+    } else {
+      toggleCompactOpenMode();
     }
   }
 
@@ -599,22 +613,23 @@ class NavigationViewState extends State<NavigationView> {
         PaneToggleButtonPreferredPosition.auto;
 
     if (hasTitleBar) {
-      switch (displayMode) {
-        case PaneDisplayMode.minimal:
-          return PaneToggleButtonPosition.titleBar;
-        case PaneDisplayMode.compact:
-          switch (preferredPosition) {
-            case PaneToggleButtonPreferredPosition.pane:
-              return PaneToggleButtonPosition.pane;
-            case PaneToggleButtonPreferredPosition.auto:
-            case PaneToggleButtonPreferredPosition.titleBar:
-              return PaneToggleButtonPosition.titleBar;
-          }
-        case PaneDisplayMode.expanded:
-        case PaneDisplayMode.top:
-        case PaneDisplayMode.auto:
-          return PaneToggleButtonPosition.none;
+      if (displayMode.isMinimal!) {
+        return PaneToggleButtonPosition.titleBar;
       }
+      final isCompactRail =
+          displayMode.isVerticalRail &&
+          (displayMode.paneItemAlignment == PaneItemAlignment.vertical ||
+              !displayMode.showPaneItemLabel!);
+      if (isCompactRail) {
+        switch (preferredPosition) {
+          case PaneToggleButtonPreferredPosition.pane:
+            return PaneToggleButtonPosition.pane;
+          case PaneToggleButtonPreferredPosition.auto:
+          case PaneToggleButtonPreferredPosition.titleBar:
+            return PaneToggleButtonPosition.titleBar;
+        }
+      }
+      return PaneToggleButtonPosition.none;
     } else {
       switch (preferredPosition) {
         case PaneToggleButtonPreferredPosition.pane:
@@ -641,26 +656,38 @@ class NavigationViewState extends State<NavigationView> {
     if (mounted && notify) setState(() {});
   }
 
-  PaneDisplayMode _displayMode = PaneDisplayMode.auto;
+  NavigationPaneDisplayMode _displayMode = NavigationPaneDisplayMode.auto;
 
   /// The current display mode.
   ///
   /// If the pane display mode is automatic, it will adapt to the available
   /// space.
-  PaneDisplayMode get displayMode => _displayMode;
+  NavigationPaneDisplayMode get displayMode => _displayMode;
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    final paneOpen = switch (_displayMode) {
-      PaneDisplayMode.expanded => true,
-      PaneDisplayMode.compact => _compactOverlayOpen,
-      PaneDisplayMode.minimal => _minimalPaneOpen,
-      PaneDisplayMode.top || PaneDisplayMode.auto => false,
-    };
+    final paneOpen =
+        _displayMode.isVerticalRail &&
+        (_displayMode.isMinimal!
+            ? _minimalPaneOpen
+            : (_displayMode.paneItemAlignment == PaneItemAlignment.vertical ||
+                  !_displayMode.showPaneItemLabel!)
+            ? _compactOverlayOpen
+            : true);
     properties
-      ..add(EnumProperty('requestedDisplayMode', widget.pane?.displayMode))
-      ..add(EnumProperty('displayMode', displayMode))
+      ..add(
+        DiagnosticsProperty<NavigationPaneDisplayMode>(
+          'requestedDisplayMode',
+          widget.pane?.displayMode,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<NavigationPaneDisplayMode>(
+          'displayMode',
+          displayMode,
+        ),
+      )
       ..add(FlagProperty('isPaneOpen', value: paneOpen, ifTrue: 'pane open'))
       ..add(
         FlagProperty(
@@ -677,38 +704,31 @@ class NavigationViewState extends State<NavigationView> {
   /// - Width >= 1008px: Open mode (expanded pane)
   /// - Width 641-1007px: Compact mode (icons only)
   /// - Width <= 640px: Minimal mode (hamburger menu)
-  void _resolveDisplayMode(BoxConstraints constraints) {
+    void _resolveDisplayMode(BoxConstraints constraints) {
     final pane = widget.pane;
-    final paneDisplayMode = pane?.displayMode ?? PaneDisplayMode.auto;
+    final paneDisplayMode = pane?.displayMode ?? NavigationPaneDisplayMode.auto;
 
-    if (paneDisplayMode == PaneDisplayMode.auto) {
-      var width = constraints.biggest.width;
-      if (width.isInfinite) width = MediaQuery.widthOf(context);
+    var width = constraints.biggest.width;
+    if (width.isInfinite) width = MediaQuery.widthOf(context);
 
-      PaneDisplayMode autoDisplayMode;
-      if (width <=
-          (pane?.compactModeThresholdWidth ?? kCompactModeThresholdWidth)) {
-        autoDisplayMode = PaneDisplayMode.minimal;
-      } else if (width >=
-          (pane?.expandedModeThresholdWidth ?? kExpandedModeThresholdWidth)) {
-        autoDisplayMode = PaneDisplayMode.expanded;
-      } else {
-        autoDisplayMode = PaneDisplayMode.compact;
+    final resolvedMode = paneDisplayMode.resolve(
+      width,
+      compactModeThresholdWidth:
+          pane?.compactModeThresholdWidth ?? kCompactModeThresholdWidth,
+      expandedModeThresholdWidth:
+          pane?.expandedModeThresholdWidth ?? kExpandedModeThresholdWidth,
+    );
+
+    if (resolvedMode != _displayMode) {
+      widget.onDisplayModeChanged?.call(resolvedMode);
+      // Reset minimal pane open state when leaving minimal mode so that
+      // re-entering minimal mode starts with the pane closed.
+      if (_displayMode.isMinimal == true) {
+        _minimalPaneOpen = false;
       }
-
-      if (autoDisplayMode != _displayMode) {
-        widget.onDisplayModeChanged?.call(autoDisplayMode);
-        // Reset minimal pane open state when leaving minimal mode so that
-        // re-entering minimal mode starts with the pane closed.
-        if (_displayMode == PaneDisplayMode.minimal) {
-          _minimalPaneOpen = false;
-        }
-      }
-
-      _displayMode = autoDisplayMode;
-    } else {
-      _displayMode = paneDisplayMode;
     }
+
+    _displayMode = resolvedMode;
   }
 
   /// Builds the navigation view with adaptive layout based on display mode.
@@ -775,6 +795,8 @@ class NavigationViewState extends State<NavigationView> {
               },
             );
           } else {
+            // **2. Adapt contentShape rounded corner to match which edge the pane sits on**
+            // **(top/bottom bars use zero radius; left rounds topStart; right rounds topEnd).**
             final contentShape =
                 widget.contentShape ??
                 RoundedRectangleBorder(
@@ -783,14 +805,20 @@ class NavigationViewState extends State<NavigationView> {
                       context,
                     ).resources.cardStrokeColorDefault,
                   ),
-                  borderRadius: _displayMode == PaneDisplayMode.top
+                  borderRadius: _displayMode.isHorizontalBar
                       ? BorderRadius.zero
-                      : const BorderRadiusDirectional.only(
-                          topStart: Radius.circular(8),
-                        ).resolve(direction),
+                      : (_displayMode.position == PanePosition.right
+                                ? const BorderRadiusDirectional.only(
+                                    topEnd: Radius.circular(8),
+                                  )
+                                : const BorderRadiusDirectional.only(
+                                    topStart: Radius.circular(8),
+                                  ))
+                            .resolve(direction),
                 );
 
-            final Widget content = _displayMode == PaneDisplayMode.minimal
+            // **3. Replace `_displayMode == PaneDisplayMode.minimal` with `_displayMode.isMinimal!`**
+            final Widget content = _displayMode.isMinimal!
                 ? body
                 : DecoratedBox(
                     position: DecorationPosition.foreground,
@@ -801,69 +829,86 @@ class NavigationViewState extends State<NavigationView> {
                       child: body,
                     ),
                   );
-            if (_displayMode != PaneDisplayMode.expanded) {
+
+            // **4. Identify expanded horizontal mode via boolean properties instead of enum equality**
+            final isExpandedMode =
+                _displayMode.isVerticalRail &&
+                !_displayMode.isMinimal! &&
+                _displayMode.paneItemAlignment ==
+                    PaneItemAlignment.horizontal &&
+                _displayMode.showPaneItemLabel!;
+
+            if (!isExpandedMode) {
               PageStorage.of(
                 context,
               ).writeState(context, false, identifier: 'openModeOpen');
             }
-            switch (_displayMode) {
-              case PaneDisplayMode.top:
-                _isTransitioning = false;
-                paneResult = Column(
-                  children: [
-                    ?widget.titleBar,
-                    _NavigationViewPaneScrollConfiguration(
-                      controller: paneScrollController,
-                      hasTitleBar: hasTitleBar,
-                      child: _TopNavigationPane(pane: pane),
-                    ),
-                    Expanded(child: content),
-                  ],
-                );
-              case PaneDisplayMode.compact:
-                paneResult = _buildCompactView(
-                  context: context,
+
+            // **5. Replace `switch (_displayMode)` with property-based layout branching**
+            // **supporting `top`, `bottom`, `minimal`, `compact` (and Teams `vertical` rail), and `open` (`left`/`right`).**
+            if (_displayMode.isHorizontalBar) {
+              _isTransitioning = false;
+              final barWidget = _NavigationViewPaneScrollConfiguration(
+                controller: paneScrollController,
+                hasTitleBar: hasTitleBar,
+                child: _TopNavigationPane(pane: pane),
+              );
+
+              paneResult = Column(
+                children: [
+                  ?widget.titleBar,
+                  if (_displayMode.position == PanePosition.top) barWidget,
+                  Expanded(child: content),
+                  if (_displayMode.position == PanePosition.bottom)
+                    SafeArea(top: false, child: barWidget),
+                ],
+              );
+            } else if (_displayMode.isMinimal!) {
+              // **6. Update `_buildMinimalView` internally to anchor overlay right when `position == PanePosition.right`**
+              paneResult = _buildMinimalView(
+                context: context,
+                pane: pane,
+                content: content,
+              );
+            } else if (!isExpandedMode) {
+              // **7. Handles both legacy compact (`showPaneItemLabel == false`) and Teams rail (`paneItemAlignment == vertical`)**
+              // **Update `_buildCompactView` internally to place pane on the right when `position == PanePosition.right`**
+              paneResult = _buildCompactView(
+                context: context,
+                pane: pane,
+                content: content,
+                constraints: constraints,
+              );
+            } else {
+              // **8. Expanded horizontal side pane (`left` or `right`)**
+              final openPane = _NavigationViewPaneScrollConfiguration(
+                controller: paneScrollController,
+                hasTitleBar: hasTitleBar,
+                child: _OpenNavigationPane(
+                  theme: theme,
                   pane: pane,
-                  content: content,
-                  constraints: constraints,
-                );
-              case PaneDisplayMode.expanded:
-                paneResult = Column(
-                  children: [
-                    ?widget.titleBar,
-                    Expanded(
-                      child: Row(
-                        children: [
-                          _NavigationViewPaneScrollConfiguration(
-                            controller: paneScrollController,
-                            hasTitleBar: hasTitleBar,
-                            child: _OpenNavigationPane(
-                              theme: theme,
-                              pane: pane,
-                              initiallyOpen:
-                                  PageStorage.of(context).readState(
-                                        context,
-                                        identifier: 'openModeOpen',
-                                      )
-                                      as bool? ??
-                                  mounted,
-                              onAnimationEnd: _animationEndCallback,
-                            ),
-                          ),
-                          Expanded(child: content),
-                        ],
-                      ),
+                  initiallyOpen:
+                      PageStorage.of(
+                            context,
+                          ).readState(context, identifier: 'openModeOpen')
+                          as bool? ??
+                      mounted,
+                  onAnimationEnd: _animationEndCallback,
+                ),
+              );
+
+              paneResult = Column(
+                children: [
+                  ?widget.titleBar,
+                  Expanded(
+                    child: Row(
+                      children: _displayMode.position == PanePosition.right
+                          ? [Expanded(child: content), openPane]
+                          : [openPane, Expanded(child: content)],
                     ),
-                  ],
-                );
-              case PaneDisplayMode.minimal:
-                paneResult = _buildMinimalView(
-                  context: context,
-                  pane: pane,
-                  content: content,
-                );
-              default:
-                paneResult = content;
+                  ),
+                ],
+              );
             }
           }
         } else if (widget.content != null) {
@@ -880,9 +925,13 @@ class NavigationViewState extends State<NavigationView> {
         return CallbackShortcuts(
           bindings: {
             const SingleActivator(LogicalKeyboardKey.escape): () {
+              // **9. Close overlay on Escape whenever it's a vertical rail (compact/minimal) rather than expanded**
               if (isPaneOpen &&
-                  (_displayMode == PaneDisplayMode.compact ||
-                      _displayMode == PaneDisplayMode.minimal)) {
+                  _displayMode.isVerticalRail &&
+                  (_displayMode.isMinimal! ||
+                      _displayMode.paneItemAlignment ==
+                          PaneItemAlignment.vertical ||
+                      !_displayMode.showPaneItemLabel!)) {
                 closePane();
               }
             },
@@ -890,8 +939,15 @@ class NavigationViewState extends State<NavigationView> {
           child: Mica(
             backgroundColor: theme.backgroundColor,
             child: NavigationViewContext(
+              // **10. Pass `NavigationPaneDisplayMode.open` (or a copyWith preserving position) when compactOverlayOpen is true**
               displayMode: compactOverlayOpen
-                  ? PaneDisplayMode.expanded
+                  ? NavigationPaneDisplayMode(
+                      position: _displayMode.position,
+                      paneItemAlignment: PaneItemAlignment.horizontal,
+                      isMinimal: false,
+                      isLargeIcon: false,
+                      showPaneItemLabel: true,
+                    )
                   : _displayMode,
               isMinimalPaneOpen: isMinimalPaneOpen,
               isCompactOverlayOpen: compactOverlayOpen,
@@ -934,47 +990,55 @@ class NavigationViewState extends State<NavigationView> {
 
     final openSize = pane.size?.openPaneWidth ?? kOpenNavigationPaneWidth;
     final paneTopPadding = TitleBar.calculateHeight(context, widget.titleBar);
+    final defaultCompactWidth =
+        _displayMode.paneItemAlignment == PaneItemAlignment.vertical
+        ? kVerticalCompactNavigationPaneWidth
+        : kCompactNavigationPaneWidth;
+    final effectiveCompactWidth =
+        pane.size?.compactWidth ?? defaultCompactWidth;
+    final isRight = _displayMode.position == PanePosition.right;
 
     final noOverlayRequired = constraints.maxWidth / 2.5 > openSize;
     final openedWithoutOverlay =
         _compactOverlayOpen && constraints.maxWidth / 2.5 > openSize;
 
-    if (noOverlayRequired) {
+   if (noOverlayRequired) {
+      final paneWidget = _NavigationViewPaneScrollConfiguration(
+        controller: paneScrollController,
+        hasTitleBar: widget.titleBar != null,
+        child: () {
+          if (openedWithoutOverlay) {
+            return Mica(
+              key: _overlayKey,
+              backgroundColor: theme.backgroundColor,
+              child: _OpenNavigationPane(
+                theme: theme,
+                pane: pane,
+                initiallyOpen: true,
+                onAnimationEnd: _animationEndCallback,
+              ),
+            );
+          } else {
+            return KeyedSubtree(
+              key: _overlayKey,
+              child: _CompactNavigationPane(
+                pane: pane,
+                onOpenSearch: widget.onOpenSearch,
+                onAnimationEnd: _animationEndCallback,
+              ),
+            );
+          }
+        }(),
+      );
+
       return Column(
         children: [
           ?widget.titleBar,
           Expanded(
             child: Row(
-              children: [
-                _NavigationViewPaneScrollConfiguration(
-                  controller: paneScrollController,
-                  hasTitleBar: widget.titleBar != null,
-                  child: () {
-                    if (openedWithoutOverlay) {
-                      return Mica(
-                        key: _overlayKey,
-                        backgroundColor: theme.backgroundColor,
-                        child: _OpenNavigationPane(
-                          theme: theme,
-                          pane: pane,
-                          initiallyOpen: true,
-                          onAnimationEnd: _animationEndCallback,
-                        ),
-                      );
-                    } else {
-                      return KeyedSubtree(
-                        key: _overlayKey,
-                        child: _CompactNavigationPane(
-                          pane: pane,
-                          onOpenSearch: widget.onOpenSearch,
-                          onAnimationEnd: _animationEndCallback,
-                        ),
-                      );
-                    }
-                  }(),
-                ),
-                Expanded(child: content),
-              ],
+              children: isRight
+                  ? [Expanded(child: content), paneWidget]
+                  : [paneWidget, Expanded(child: content)],
             ),
           ),
         ],
@@ -985,7 +1049,8 @@ class NavigationViewState extends State<NavigationView> {
           Padding(
             padding: EdgeInsetsDirectional.only(
               top: TitleBar.calculateHeight(context, widget.titleBar),
-              start: pane.size?.compactWidth ?? kCompactNavigationPaneWidth,
+              start: isRight ? 0 : effectiveCompactWidth,
+              end: isRight ? effectiveCompactWidth : 0,
             ),
             child: content,
           ),
@@ -1001,51 +1066,59 @@ class NavigationViewState extends State<NavigationView> {
                 ),
               ),
             ),
-          _NavigationViewPaneScrollConfiguration(
-            controller: paneScrollController,
-            hasTitleBar: hasTitleBar,
-            child: () {
-              if (_compactOverlayOpen) {
-                return ClipRect(
-                  child: Mica(
-                    key: _overlayKey,
-                    backgroundColor: theme.overlayBackgroundColor,
-                    elevation: 10,
-                    // A foreground border takes no layout space, so the pane
-                    // items stay where the compact pane had them.
-                    child: Container(
-                      foregroundDecoration: BoxDecoration(
-                        border: Border.all(
-                          color: const Color(0xFF6c6c6c),
-                          width: 0.15,
+          PositionedDirectional(
+            top: 0,
+            bottom: 0,
+            start: isRight ? null : 0,
+            end: isRight ? 0 : null,
+            child: _NavigationViewPaneScrollConfiguration(
+              controller: paneScrollController,
+              hasTitleBar: hasTitleBar,
+              child: () {
+                if (_compactOverlayOpen) {
+                  return ClipRect(
+                    child: Mica(
+                      key: _overlayKey,
+                      backgroundColor: theme.overlayBackgroundColor,
+                      elevation: 10,
+                      // A foreground border takes no layout space, so the pane
+                      // items stay where the compact pane had them.
+                      child: Container(
+                        foregroundDecoration: BoxDecoration(
+                          border: Border.all(
+                            color: const Color(0xFF6c6c6c),
+                            width: 0.15,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        borderRadius: BorderRadius.circular(8),
+                        padding: EdgeInsetsDirectional.only(
+                          top: paneTopPadding,
+                        ),
+                        child: _OpenNavigationPane(
+                          theme: theme,
+                          pane: pane,
+                          onItemSelected: toggleCompactOpenMode,
+                          onAnimationEnd: _animationEndCallback,
+                        ),
                       ),
+                    ),
+                  );
+                } else {
+                  return Mica(
+                    key: _overlayKey,
+                    backgroundColor: theme.backgroundColor,
+                    child: Padding(
                       padding: EdgeInsetsDirectional.only(top: paneTopPadding),
-                      child: _OpenNavigationPane(
-                        theme: theme,
+                      child: _CompactNavigationPane(
                         pane: pane,
-                        onItemSelected: toggleCompactOpenMode,
+                        onOpenSearch: widget.onOpenSearch,
                         onAnimationEnd: _animationEndCallback,
                       ),
                     ),
-                  ),
-                );
-              } else {
-                return Mica(
-                  key: _overlayKey,
-                  backgroundColor: theme.backgroundColor,
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.only(top: paneTopPadding),
-                    child: _CompactNavigationPane(
-                      pane: pane,
-                      onOpenSearch: widget.onOpenSearch,
-                      onAnimationEnd: _animationEndCallback,
-                    ),
-                  ),
-                );
-              }
-            }(),
+                  );
+                }
+              }(),
+            ),
           ),
           ?widget.titleBar,
         ],
@@ -1069,6 +1142,16 @@ class NavigationViewState extends State<NavigationView> {
     final topOffset = titleBarHeight > (showPaneToggle ? 38.0 : 0.0)
         ? titleBarHeight
         : (showPaneToggle ? 38.0 : 0.0);
+    final isRight = _displayMode.position == PanePosition.right;
+    final drawerBorderRadius =
+        (isRight
+                ? const BorderRadiusDirectional.horizontal(
+                    start: Radius.circular(8),
+                  )
+                : const BorderRadiusDirectional.horizontal(
+                    end: Radius.circular(8),
+                  ))
+            .resolve(Directionality.of(context));
 
     return Stack(
       children: [
@@ -1102,7 +1185,8 @@ class NavigationViewState extends State<NavigationView> {
           key: _overlayKey,
           duration: theme.animationDuration ?? Duration.zero,
           curve: theme.animationCurve ?? Curves.linear,
-          start: isMinimalPaneOpen ? 0.0 : -openSize,
+          start: isRight ? null : (isMinimalPaneOpen ? 0.0 : -openSize),
+          end: isRight ? (isMinimalPaneOpen ? 0.0 : -openSize) : null,
           width: openSize,
           top: 0,
           bottom: 0,
@@ -1119,18 +1203,12 @@ class NavigationViewState extends State<NavigationView> {
                   color: fluentTheme.resources.cardStrokeColorDefault,
                   width: 0.5,
                 ),
-                borderRadius: const BorderRadius.horizontal(
-                  right: Radius.circular(8),
-                ),
+                borderRadius: drawerBorderRadius,
                 boxShadow: kElevationToShadow[10],
               ),
               margin: const EdgeInsetsDirectional.symmetric(vertical: 1),
               child: _wrapWithAcrylic(
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.horizontal(
-                    right: Radius.circular(8),
-                  ),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: drawerBorderRadius),
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(top: titleBarHeight),
                   child: _OpenNavigationPane(
@@ -1138,7 +1216,7 @@ class NavigationViewState extends State<NavigationView> {
                     pane: pane,
                     usePanelKey: false,
                     onItemSelected: () {
-                      if (_displayMode == PaneDisplayMode.minimal) {
+                      if (_displayMode.isMinimal!) {
                         isMinimalPaneOpen = false;
                       }
                     },
@@ -1149,7 +1227,12 @@ class NavigationViewState extends State<NavigationView> {
           ),
         ),
         if (showPaneToggle && !isMinimalPaneOpen)
-          PositionedDirectional(top: 0, start: 0, child: pane.toggleButton!),
+          PositionedDirectional(
+            top: 0,
+            start: isRight ? null : 0,
+            end: isRight ? 0 : null,
+            child: pane.toggleButton!,
+          ),
         ?widget.titleBar,
       ],
     );

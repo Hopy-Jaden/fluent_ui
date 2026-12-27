@@ -212,6 +212,10 @@ class TitleBar extends StatelessWidget {
     final isPaneToggleButtonVisible =
         view.toggleButtonPosition == PaneToggleButtonPosition.titleBar;
 
+    final isRightPane = view.displayMode.position == PanePosition.right;
+    final showLeadingToggle = isPaneToggleButtonVisible && !isRightPane;
+    final showTrailingToggle = isPaneToggleButtonVisible && isRightPane;
+
     return SafeArea(
       bottom: false,
       child: GestureDetector(
@@ -240,7 +244,7 @@ class TitleBar extends StatelessWidget {
                             onPressed: onBackRequested,
                             enabled: isBackButtonEnabled ?? true,
                           ),
-                    if (isPaneToggleButtonVisible) ?view.pane?.toggleButton,
+                    if (showLeadingToggle) ?view.pane?.toggleButton,
                     if (leftHeader != null)
                       Padding(
                         padding: const EdgeInsetsDirectional.only(end: 16),
@@ -288,6 +292,7 @@ class TitleBar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ?endHeader,
+                    if (showTrailingToggle) ?view.pane?.toggleButton,
                     // min drag region
                     ConstrainedBox(
                       constraints: const BoxConstraints(minWidth: 48),
@@ -713,7 +718,13 @@ class PaneToggleButton extends StatelessWidget {
       double.infinity,
     );
 
-    final width = view.pane?.size?.compactWidth ?? kCompactNavigationPaneWidth;
+    final defaultWidth =
+        view.displayMode.isVerticalRail &&
+            !view.displayMode.isMinimal! &&
+            view.displayMode.paneItemAlignment == PaneItemAlignment.vertical
+        ? kVerticalCompactNavigationPaneWidth
+        : kCompactNavigationPaneWidth;
+    final width = view.pane?.size?.compactWidth ?? defaultWidth;
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 6),
       constraints: BoxConstraints(
@@ -796,9 +807,13 @@ class PaneBackButton extends StatelessWidget {
       0,
       double.infinity,
     );
-
-    final width =
-        viewData.pane?.size?.compactWidth ?? kCompactNavigationPaneWidth;
+    final defaultWidth =
+        viewData.displayMode.isVerticalRail &&
+            !viewData.displayMode.isMinimal! &&
+            viewData.displayMode.paneItemAlignment == PaneItemAlignment.vertical
+        ? kVerticalCompactNavigationPaneWidth
+        : kCompactNavigationPaneWidth;
+    final width = viewData.pane?.size?.compactWidth ?? defaultWidth;
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 6),
       constraints: BoxConstraints(

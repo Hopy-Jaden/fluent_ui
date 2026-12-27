@@ -3,6 +3,12 @@ part of 'view.dart';
 /// The width of the Compact Navigation Pane
 const double kCompactNavigationPaneWidth = 50;
 
+/// Width of a compact vertical rail when items stack icon + label vertically
+const double kVerticalCompactNavigationPaneWidth = 72;
+
+/// Height of a horizontal bar (top/bottom) when items stack icon + label vertically
+const double kVerticalHorizontalNavigationPaneHeight = 64;
+
 /// The width of the Open Navigation Pane
 const double kOpenNavigationPaneWidth = 320;
 
@@ -32,7 +38,7 @@ class PaneItemInvokedEventArgs {
 /// navigation styles, or display modes, for the NavigationView
 ///
 /// ![Display Modes](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-auto.png)
-enum PaneDisplayMode {
+/*enum PaneDisplayMode {
   /// The pane is positioned above the content.
   ///
   /// Use top navigation when:
@@ -81,6 +87,148 @@ enum PaneDisplayMode {
   ///
   /// ![Automatic Display Mode](https://docs.microsoft.com/en-us/windows/apps/design/controls/images/adaptive-behavior-minimal.png)
   auto,
+}*/
+
+/* TODO remove this comment and allow deprecated alias once library code migration is complete
+/// Deprecated alias for [NavigationPaneDisplayMode].
+@Deprecated('Use NavigationPaneDisplayMode instead')
+typedef PaneDisplayMode = NavigationPaneDisplayMode;
+*/
+
+enum PanePosition {left, right, top, bottom}
+
+enum PaneItemAlignment {horizontal, vertical}
+
+@immutable
+class NavigationPaneDisplayMode with Diagnosticable {
+  final PanePosition? position;
+  final PaneItemAlignment? paneItemAlignment;
+  final bool? isMinimal;
+  final bool? isLargeIcon;
+  final bool? showPaneItemLabel;
+
+  const NavigationPaneDisplayMode({
+    this.position,
+    this.paneItemAlignment,
+    this.isMinimal,
+    this.isLargeIcon,
+    this.showPaneItemLabel,
+  });
+
+  /// Legacy WinUI 3 responsive preset (expanded -> compact -> minimal on the left)
+  static const NavigationPaneDisplayMode auto = _WinUIAutoDisplayMode();
+
+  /// Cross-platform responsive preset:
+  /// Desktop (>= 1008): left horizontal small icon
+  /// Tablet (641-1007): left vertical large icon
+  /// Mobile (<= 640): bottom vertical large icon
+  static const NavigationPaneDisplayMode adaptive = NavigationPaneDisplayMode();
+
+  static const expanded = NavigationPaneDisplayMode(
+    position: PanePosition.left,
+    paneItemAlignment: PaneItemAlignment.horizontal,
+    isMinimal: false,
+    isLargeIcon: false,
+    showPaneItemLabel: true,
+  );
+
+  static const compact = NavigationPaneDisplayMode(
+    position: PanePosition.left,
+    paneItemAlignment: PaneItemAlignment.horizontal,
+    isMinimal: false,
+    isLargeIcon: false,
+    showPaneItemLabel: false,
+  );
+
+  static const minimal = NavigationPaneDisplayMode(
+    position: PanePosition.left,
+    paneItemAlignment: PaneItemAlignment.horizontal,
+    isMinimal: true,
+    isLargeIcon: false,
+    showPaneItemLabel: true,
+  );
+
+  static const top = NavigationPaneDisplayMode(
+    position: PanePosition.top,
+    paneItemAlignment: PaneItemAlignment.horizontal,
+    isMinimal: false,
+    isLargeIcon: false,
+    showPaneItemLabel: true,
+  );
+
+  bool get isHorizontalBar =>
+      position == PanePosition.top || position == PanePosition.bottom;
+
+  bool get isVerticalRail =>
+      position == PanePosition.left || position == PanePosition.right;
+
+  NavigationPaneDisplayMode resolve(
+    double width, {
+    double compactModeThresholdWidth = kCompactModeThresholdWidth,
+    double expandedModeThresholdWidth = kExpandedModeThresholdWidth,
+  }) {
+    if (width >= expandedModeThresholdWidth) {
+      return NavigationPaneDisplayMode(
+        position: position ?? PanePosition.left,
+        paneItemAlignment: paneItemAlignment ?? PaneItemAlignment.horizontal,
+        isMinimal: isMinimal ?? false,
+        isLargeIcon: isLargeIcon ?? false,
+        showPaneItemLabel: showPaneItemLabel ?? true,
+      );
+    } else if (width > compactModeThresholdWidth) {
+      return NavigationPaneDisplayMode(
+        position: position ?? PanePosition.left,
+        paneItemAlignment: paneItemAlignment ?? PaneItemAlignment.vertical,
+        isMinimal: isMinimal ?? false,
+        isLargeIcon: isLargeIcon ?? true,
+        showPaneItemLabel: showPaneItemLabel ?? true,
+      );
+    } else {
+      return NavigationPaneDisplayMode(
+        position: position ?? PanePosition.bottom,
+        paneItemAlignment: paneItemAlignment ?? PaneItemAlignment.vertical,
+        isMinimal: isMinimal ?? false,
+        isLargeIcon: isLargeIcon ?? true,
+        showPaneItemLabel: showPaneItemLabel ?? true,
+      );
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NavigationPaneDisplayMode &&
+          runtimeType == other.runtimeType &&
+          position == other.position &&
+          paneItemAlignment == other.paneItemAlignment &&
+          isMinimal == other.isMinimal &&
+          isLargeIcon == other.isLargeIcon &&
+          showPaneItemLabel == other.showPaneItemLabel;
+
+  @override
+  int get hashCode => Object.hash(
+        runtimeType,
+        position,
+        paneItemAlignment,
+        isMinimal,
+        isLargeIcon,
+        showPaneItemLabel,
+      );
+}
+
+class _WinUIAutoDisplayMode extends NavigationPaneDisplayMode {
+  const _WinUIAutoDisplayMode();
+
+  @override
+  NavigationPaneDisplayMode resolve(
+    double width, {
+    double compactModeThresholdWidth = kCompactModeThresholdWidth,
+    double expandedModeThresholdWidth = kExpandedModeThresholdWidth,
+  }) {
+    if (width >= expandedModeThresholdWidth) return NavigationPaneDisplayMode.expanded;
+    if (width > compactModeThresholdWidth) return NavigationPaneDisplayMode.compact;
+    return NavigationPaneDisplayMode.minimal;
+  }
 }
 
 /// The pane used by [NavigationView].
@@ -110,7 +258,7 @@ class NavigationPane with Diagnosticable {
     this.footerItems = const [],
     this.autoSuggestBox,
     this.autoSuggestBoxReplacement,
-    this.displayMode = PaneDisplayMode.auto,
+    this.displayMode = NavigationPaneDisplayMode.auto,
     this.compactModeThresholdWidth = kCompactModeThresholdWidth,
     this.expandedModeThresholdWidth = kExpandedModeThresholdWidth,
     this.toggleable = true,
@@ -148,8 +296,9 @@ class NavigationPane with Diagnosticable {
   );
 
   /// Use this property to customize how the pane will be displayed.
-  /// [PaneDisplayMode.auto] is used by default.
-  final PaneDisplayMode displayMode;
+  /// [NavigationPaneDisplayMode.adaptive] can be used for cross-platform adaptive navigation behaviour
+  /// [NavigationPaneDisplayMode.auto] can be used for default windows behavior, which is used by default. 
+  final NavigationPaneDisplayMode displayMode;
 
   /// The largest width that uses [PaneDisplayMode.minimal] in auto mode.
   ///
@@ -309,10 +458,10 @@ class NavigationPane with Diagnosticable {
     super.debugFillProperties(properties);
     properties
       ..add(
-        EnumProperty<PaneDisplayMode>(
+        DiagnosticsProperty<NavigationPaneDisplayMode>(
           'displayMode',
           displayMode,
-          defaultValue: PaneDisplayMode.auto,
+          defaultValue: NavigationPaneDisplayMode.auto,
         ),
       )
       ..add(
@@ -353,7 +502,7 @@ class NavigationPane with Diagnosticable {
           selected: false,
           onPressed: openFlyout,
           showTextOnTop: false,
-          displayMode: PaneDisplayMode.top,
+          displayMode: NavigationView.dataOf(context).displayMode,
           itemIndex: -1,
         );
       },
@@ -572,12 +721,12 @@ class NavigationPaneSize with Diagnosticable {
   /// The height of the pane when it's in top mode.
   ///
   /// If null, 40.0 is used.
-  final double topHeight;
+  final double? topHeight;
 
   /// The width of the pane when it's in compact mode.
   ///
   /// If null, 50.0 is used.
-  final double compactWidth;
+  final double? compactWidth;
 
   /// The width of the pane when it's open.
   ///
@@ -612,8 +761,8 @@ class NavigationPaneSize with Diagnosticable {
 
   /// Creates a navigation pane size.
   const NavigationPaneSize({
-    this.topHeight = kOneLineTileHeight,
-    this.compactWidth = kCompactNavigationPaneWidth,
+    this.topHeight,
+    this.compactWidth,
     this.openWidth = kOpenNavigationPaneWidth,
     this.openMinWidth,
     this.openMaxWidth,
@@ -624,8 +773,8 @@ class NavigationPaneSize with Diagnosticable {
              openMinWidth <= openMaxWidth,
          'openMinWidth must be greater than openMaxWidth',
        ),
-       assert(topHeight >= 0, 'topHeight must be greater than 0'),
-       assert(compactWidth >= 0, 'compactWidth must be greater than 0'),
+        assert(topHeight == null || topHeight >= 0, 'topHeight must be greater than or equal to 0'),
+        assert(compactWidth == null || compactWidth >= 0, 'compactWidth must be greater than or equal to 0'),
        assert(headerHeight >= 0, 'headerHeight must be greater than 0');
 
   /// Gets the width of the open pane with the constraints applied.
@@ -901,7 +1050,9 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
   void openOverflowFlyout() {
     final view = NavigationViewContext.of(context);
     overflowController.showFlyout<void>(
-      placementMode: FlyoutPlacementMode.bottomCenter,
+      placementMode: view.displayMode.position == PanePosition.bottom
+          ? FlyoutPlacementMode.topCenter
+          : FlyoutPlacementMode.bottomCenter,
       forceAvailableSpace: true,
       builder: (context) {
         return NavigationViewContext.copy(
@@ -924,7 +1075,12 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
   @override
   Widget build(BuildContext context) {
     assert(debugCheckHasFluentTheme(context));
-    final height = widget.pane.size?.topHeight ?? kOneLineTileHeight;
+    final view = NavigationView.dataOf(context);
+    final defaultHeight =
+        view.displayMode.paneItemAlignment == PaneItemAlignment.vertical
+        ? kVerticalHorizontalNavigationPaneHeight
+        : kOneLineTileHeight;
+    final height = widget.pane.size?.topHeight ?? defaultHeight;
     return SizedBox(
       key: widget.pane.paneKey,
       height: height,
@@ -950,7 +1106,12 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
               ),
             Expanded(
               child: DynamicOverflow(
-                overflowWidgetAlignment: MainAxisAlignment.start,
+                overflowWidgetAlignment:
+                    view.displayMode.position == PanePosition.bottom &&
+                        view.displayMode.paneItemAlignment ==
+                            PaneItemAlignment.vertical
+                    ? MainAxisAlignment.spaceEvenly
+                    : MainAxisAlignment.start,
                 overflowWidget: FlyoutTarget(
                   key: overflowKey,
                   controller: overflowController,
@@ -1156,22 +1317,31 @@ class _CompactNavigationPane extends StatelessWidget {
   Widget build(BuildContext context) {
     assert(debugCheckHasFluentTheme(context));
     final view = NavigationView.of(context);
+    final data = NavigationView.dataOf(context);
     final theme = NavigationPaneTheme.of(context);
     const EdgeInsetsGeometry topPadding = EdgeInsetsDirectional.only(bottom: 6);
     final showReplacement =
         pane.autoSuggestBox != null && pane.autoSuggestBoxReplacement != null;
+    final defaultWidth =
+        data.displayMode.paneItemAlignment == PaneItemAlignment.vertical
+            ? kVerticalCompactNavigationPaneWidth
+            : kCompactNavigationPaneWidth;
+    final width = pane.size?.compactWidth ?? defaultWidth;
 
     return AnimatedContainer(
       key: view._panelKey,
       duration: theme.animationDuration ?? Duration.zero,
       curve: theme.animationCurve ?? Curves.linear,
-      width: pane.size?.compactWidth ?? kCompactNavigationPaneWidth,
+      width: width,
       onEnd: onAnimationEnd,
       child: Align(
         key: pane.paneKey,
         alignment: AlignmentDirectional.topCenter,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment:
+              data.displayMode.paneItemAlignment == PaneItemAlignment.vertical
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
           children: [
             if (view.toggleButtonPosition == PaneToggleButtonPosition.pane)
               Padding(padding: topPadding, child: pane.toggleButton),
@@ -1191,7 +1361,7 @@ class _CompactNavigationPane extends StatelessWidget {
                       onPressed: () {
                         onOpenSearch?.call();
                       },
-                      displayMode: PaneDisplayMode.compact,
+                      displayMode: data.displayMode,
                       itemIndex: -1,
                     ),
               ),
@@ -1338,7 +1508,7 @@ class _OpenNavigationPaneState extends State<_OpenNavigationPane> {
                     margin: topPadding,
                     child: widget.pane.autoSuggestBox,
                   )
-                else
+                                else
                   Padding(
                     padding: topPadding,
                     child:
@@ -1352,7 +1522,7 @@ class _OpenNavigationPaneState extends State<_OpenNavigationPane> {
                           context: context,
                           selected: false,
                           onPressed: () {},
-                          displayMode: PaneDisplayMode.compact,
+                          displayMode: NavigationPaneDisplayMode.compact,
                           itemIndex: -1,
                         ),
                   ),
