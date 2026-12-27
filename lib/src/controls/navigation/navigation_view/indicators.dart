@@ -420,7 +420,11 @@ class _StickyNavigationIndicatorState
                     ? 56.0
                     : kPaneItemTopMinWidth)
               : null,
-          height: isHorizontal ? paneItemMinHeight : null,
+          height: isHorizontal
+              ? (view.displayMode.paneItemAlignment == PaneItemAlignment.vertical
+                    ? 56.0
+                    : paneItemMinHeight)
+              : null,
           child: LayoutBuilder(
             builder: (context, constraints) {
               return AnimatedBuilder(
