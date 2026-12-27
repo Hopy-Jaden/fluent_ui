@@ -146,30 +146,36 @@ class _EndNavigationIndicatorState
     final isTop = axis == Axis.vertical;
     final theme = NavigationPaneTheme.of(context);
 
-    final effectiveColor = isSelected || forceShow
-        ? (widget.color ?? theme.highlightColor)
-        : widget.unselectedColor;
+    return ValueListenableBuilder<PaneItemExpander?>(
+      valueListenable: _activeOverflowExpanderNotifier,
+      builder: (context, activeOverflowExpander, _) {
+        final effectiveColor =
+            (isSelected || forceShow) && activeOverflowExpander == null
+                ? (widget.color ?? theme.highlightColor)
+                : widget.unselectedColor;
 
-    return IgnorePointer(
-      child: Align(
-        alignment: isTop
-            ? AlignmentDirectional.bottomCenter
-            : AlignmentDirectional.centerStart,
-        child: Padding(
-          padding: EdgeInsetsDirectional.symmetric(
-            vertical: isTop ? 0.0 : 10.0,
-            horizontal: isTop ? 12.0 : 0.0,
-          ),
-          child: SizedBox(
-            width: isTop ? 20.0 : 6.0,
-            height: isTop ? 3.0 : null,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              decoration: BoxDecoration(color: effectiveColor),
+        return IgnorePointer(
+          child: Align(
+            alignment: isTop
+                ? AlignmentDirectional.bottomCenter
+                : AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: EdgeInsetsDirectional.symmetric(
+                vertical: isTop ? 0.0 : 10.0,
+                horizontal: isTop ? 12.0 : 0.0,
+              ),
+              child: SizedBox(
+                width: isTop ? 20.0 : 6.0,
+                height: isTop ? 3.0 : null,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  decoration: BoxDecoration(color: effectiveColor),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -412,126 +418,137 @@ class _StickyNavigationIndicatorState
       double.infinity,
     );
 
-    return IgnorePointer(
-      child: Align(
-        alignment: switch (axis) {
-          Axis.horizontal => AlignmentDirectional.centerStart,
-          Axis.vertical => AlignmentDirectional.bottomCenter,
-        },
-        child: SizedBox(
-          width: isVertical
-              ? (view.displayMode.paneItemAlignment == PaneItemAlignment.vertical
-                    ? 56.0
-                    : kPaneItemTopMinWidth)
-              : null,
-          height: isHorizontal
-              ? (view.displayMode.paneItemAlignment == PaneItemAlignment.vertical
-                    ? 56.0
-                    : paneItemMinHeight)
-              : null,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return AnimatedBuilder(
-                animation: Listenable.merge([
-                  _shrinkController,
-                  _growController,
-                  _expandController,
-                ]),
-                builder: (context, child) {
-                  var topPadding = widget.leftPadding;
-                  var bottomPadding = widget.leftPadding;
+    return ValueListenableBuilder<PaneItemExpander?>(
+      valueListenable: _activeOverflowExpanderNotifier,
+      builder: (context, activeOverflowExpander, _) {
+        if (activeOverflowExpander != null) {
+          return const IgnorePointer(child: SizedBox.shrink());
+        }
 
-                  if (view.displayMode.isMinimal!) {
-                    // On minimal mode, animation is disabled.
-                    if (itemIndex == previousItemIndex) {
-                      return const SizedBox.shrink();
-                    }
-                  } else if (!_isForceShow && !_isAnimatingForceShow) {
-                    if (isSelected) {
-                      final growAnimation = CurvedAnimation(
-                        parent: _growController,
-                        curve: Interval(0.5, 1, curve: _cachedCurve),
-                      );
-                      final growProgress = growAnimation.value;
+        return IgnorePointer(
+          child: Align(
+            alignment: switch (axis) {
+              Axis.horizontal => AlignmentDirectional.centerStart,
+              Axis.vertical => AlignmentDirectional.bottomCenter,
+            },
+            child: SizedBox(
+              width: isVertical
+                  ? (view.displayMode.paneItemAlignment ==
+                            PaneItemAlignment.vertical
+                        ? 56.0
+                        : kPaneItemTopMinWidth)
+                  : null,
+              height: isHorizontal
+                  ? (view.displayMode.paneItemAlignment ==
+                            PaneItemAlignment.vertical
+                        ? 56.0
+                        : paneItemMinHeight)
+                  : null,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return AnimatedBuilder(
+                    animation: Listenable.merge([
+                      _shrinkController,
+                      _growController,
+                      _expandController,
+                    ]),
+                    builder: (context, child) {
+                      var topPadding = widget.leftPadding;
+                      var bottomPadding = widget.leftPadding;
 
-                      if (growProgress == 0) {
-                        return const SizedBox.shrink();
-                      }
+                      if (view.displayMode.isMinimal!) {
+                        // On minimal mode, animation is disabled.
+                        if (itemIndex == previousItemIndex) {
+                          return const SizedBox.shrink();
+                        }
+                      } else if (!_isForceShow && !_isAnimatingForceShow) {
+                        if (isSelected) {
+                          final growAnimation = CurvedAnimation(
+                            parent: _growController,
+                            curve: Interval(0.5, 1, curve: _cachedCurve),
+                          );
+                          final growProgress = growAnimation.value;
 
-                      if (_goingDown) {
-                        bottomPadding = widget.leftPadding * growProgress;
+                          if (growProgress == 0) {
+                            return const SizedBox.shrink();
+                          }
+
+                          if (_goingDown) {
+                            bottomPadding = widget.leftPadding * growProgress;
+                          } else {
+                            topPadding = widget.leftPadding * growProgress;
+                          }
+                        } else if (itemIndex == previousItemIndex) {
+                          final shrinkAnimation = CurvedAnimation(
+                            parent: _shrinkController,
+                            curve: Interval(0, 0.5, curve: _cachedCurve),
+                          );
+                          final shrinkProgress = shrinkAnimation.value;
+
+                          if (shrinkProgress == 1) {
+                            return const SizedBox.shrink();
+                          }
+
+                          if (_goingDown) {
+                            topPadding =
+                                widget.leftPadding * (1.0 - shrinkProgress);
+                          } else {
+                            bottomPadding =
+                                widget.leftPadding * (1.0 - shrinkProgress);
+                          }
+                        }
                       } else {
-                        topPadding = widget.leftPadding * growProgress;
+                        final expandAnimation = CurvedAnimation(
+                          parent: _expandController,
+                          curve: _cachedCurve,
+                        );
+                        final expandProgress = expandAnimation.value;
+                        final tileHeight = constraints.maxHeight;
+                        final distanceToBottom = tileHeight - widget.leftPadding;
+                        topPadding = clampDouble(
+                          distanceToBottom * (1.0 - expandProgress),
+                          widget.leftPadding,
+                          distanceToBottom,
+                        );
                       }
-                    } else if (itemIndex == previousItemIndex) {
-                      final shrinkAnimation = CurvedAnimation(
-                        parent: _shrinkController,
-                        curve: Interval(0, 0.5, curve: _cachedCurve),
+
+                      return Padding(
+                        padding: isHorizontal
+                            ? EdgeInsetsDirectional.only(
+                                top: topPadding,
+                                bottom: bottomPadding,
+                                start: 6 + (itemContext.depth * 28.0),
+                                end: 6,
+                              )
+                            : EdgeInsetsDirectional.only(
+                                start: topPadding,
+                                end: bottomPadding,
+                              ),
+                        child: child,
                       );
-                      final shrinkProgress = shrinkAnimation.value;
-
-                      if (shrinkProgress == 1) {
-                        return const SizedBox.shrink();
-                      }
-
-                      if (_goingDown) {
-                        topPadding =
-                            widget.leftPadding * (1.0 - shrinkProgress);
-                      } else {
-                        bottomPadding =
-                            widget.leftPadding * (1.0 - shrinkProgress);
-                      }
-                    }
-                  } else {
-                    final expandAnimation = CurvedAnimation(
-                      parent: _expandController,
-                      curve: _cachedCurve,
-                    );
-                    final expandProgress = expandAnimation.value;
-                    final tileHeight = constraints.maxHeight;
-                    final distanceToBottom = tileHeight - widget.leftPadding;
-                    topPadding = clampDouble(
-                      distanceToBottom * (1.0 - expandProgress),
-                      widget.leftPadding,
-                      distanceToBottom,
-                    );
-                  }
-
-                  return Padding(
-                    padding: isHorizontal
-                        ? EdgeInsetsDirectional.only(
-                            top: topPadding,
-                            bottom: bottomPadding,
-                            start: 6 + (itemContext.depth * 28.0),
-                            end: 6,
+                    },
+                    child: isHorizontal
+                        ? Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Container(
+                              width: widget.indicatorSize,
+                              decoration: decoration,
+                            ),
                           )
-                        : EdgeInsetsDirectional.only(
-                            start: topPadding,
-                            end: bottomPadding,
+                        : Align(
+                            alignment: AlignmentDirectional.bottomCenter,
+                            child: Container(
+                              height: widget.indicatorSize,
+                              decoration: decoration,
+                            ),
                           ),
-                    child: child,
                   );
                 },
-                child: isHorizontal
-                    ? Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Container(
-                          width: widget.indicatorSize,
-                          decoration: decoration,
-                        ),
-                      )
-                    : Align(
-                        alignment: AlignmentDirectional.bottomCenter,
-                        child: Container(
-                          height: widget.indicatorSize,
-                          decoration: decoration,
-                        ),
-                      ),
-              );
-            },
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

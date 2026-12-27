@@ -1127,26 +1127,33 @@ class _TopNavigationPaneState extends State<_TopNavigationPane> {
         : const <NavigationPaneItem>[];
     final allOverflowItems = [...dynamicHidden, ...forcedOverflowItems];
 
-    overflowController.showFlyout<void>(
-      placementMode: view.displayMode.position == PanePosition.bottom
-          ? FlyoutPlacementMode.topCenter
-          : FlyoutPlacementMode.bottomCenter,
-      forceAvailableSpace: true,
-      builder: (context) {
-        return NavigationViewContext.copy(
-          parent: view,
-          child: Builder(
-            builder: (context) {
-              return MenuFlyout(
-                items: allOverflowItems
-                    .map((item) => item.buildMenuFlyoutItem(context, _onPressed))
-                    .toList(),
-              );
-            },
-          ),
-        );
-      },
-    );
+    _activeOverflowExpanderNotifier.value = null;
+    overflowController
+        .showFlyout<void>(
+          placementMode: view.displayMode.position == PanePosition.bottom
+              ? FlyoutPlacementMode.topCenter
+              : FlyoutPlacementMode.bottomCenter,
+          forceAvailableSpace: true,
+          builder: (context) {
+            return NavigationViewContext.copy(
+              parent: view,
+              child: Builder(
+                builder: (context) {
+                  return MenuFlyout(
+                    items: allOverflowItems
+                        .map(
+                          (item) => item.buildMenuFlyoutItem(context, _onPressed),
+                        )
+                        .toList(),
+                  );
+                },
+              ),
+            );
+          },
+        )
+        .whenComplete(() {
+          _activeOverflowExpanderNotifier.value = null;
+        });
   }
 
   @override
@@ -1324,24 +1331,31 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
 
   void _openOverflowFlyout(List<NavigationPaneItem> hiddenItems) {
     final view = NavigationViewContext.of(context);
-    _overflowController.showFlyout<void>(
-      placementMode: FlyoutPlacementMode.topCenter,
-      forceAvailableSpace: true,
-      builder: (context) {
-        return NavigationViewContext.copy(
-          parent: view,
-          child: Builder(
-            builder: (context) {
-              return MenuFlyout(
-                items: hiddenItems
-                    .map((item) => item.buildMenuFlyoutItem(context, _onPressed))
-                    .toList(),
-              );
-            },
-          ),
-        );
-      },
-    );
+    _activeOverflowExpanderNotifier.value = null;
+    _overflowController
+        .showFlyout<void>(
+          placementMode: FlyoutPlacementMode.topCenter,
+          forceAvailableSpace: true,
+          builder: (context) {
+            return NavigationViewContext.copy(
+              parent: view,
+              child: Builder(
+                builder: (context) {
+                  return MenuFlyout(
+                    items: hiddenItems
+                        .map(
+                          (item) => item.buildMenuFlyoutItem(context, _onPressed),
+                        )
+                        .toList(),
+                  );
+                },
+              ),
+            );
+          },
+        )
+        .whenComplete(() {
+          _activeOverflowExpanderNotifier.value = null;
+        });
   }
 
   @override
@@ -1455,6 +1469,14 @@ class _BottomNavigationPaneState extends State<_BottomNavigationPane> {
   }
 }
 
+/// Tracks the currently active/expanded [PaneItemExpander] inside an open
+/// overflow flyout menu so that:
+/// 1. Only one expander in the overflow menu shows the indicator pill at a time.
+/// 2. The main top/bottom bar hides its indicator pill while an overflow
+///    expander has active focus.
+final ValueNotifier<PaneItemExpander?> _activeOverflowExpanderNotifier =
+    ValueNotifier<PaneItemExpander?>(null);
+
 class _MenuFlyoutPaneItemExpander extends MenuFlyoutItemBase {
   _MenuFlyoutPaneItemExpander({
     required this.item,
@@ -1532,8 +1554,12 @@ class _MenuFlyoutPaneItemExpanderState
     if (!mounted) return;
     setState(() => _open = !_open);
     if (_open) {
+      _activeOverflowExpanderNotifier.value = widget.item;
       controller.forward();
     } else {
+      if (_activeOverflowExpanderNotifier.value == widget.item) {
+        _activeOverflowExpanderNotifier.value = null;
+      }
       controller.reverse();
     }
   }
@@ -1556,88 +1582,96 @@ class _MenuFlyoutPaneItemExpanderState
     assert(debugCheckHasFluentTheme(context));
     final theme = FluentTheme.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Builder(
-          builder: (context) {
-            final view = NavigationViewContext.of(context);
-            final livePane = view.pane;
-            final isSelfSelected = livePane != null &&
-                livePane.selected != null &&
-                livePane.selected! < livePane.effectiveItems.length &&
-                _isMatchingItem(livePane.selectedItem, widget.item);
-            final showExpanderPill =
-                _open || isSelfSelected || _hasSelectedDescendant(livePane);
+    return ValueListenableBuilder<PaneItemExpander?>(
+      valueListenable: _activeOverflowExpanderNotifier,
+      builder: (context, activeExpander, _) {
+        final hasActiveOverflowExpander = activeExpander != null;
+        final isThisActiveExpander = activeExpander == widget.item;
 
-            return widget.item
-                .copyWith(
-                  trailing: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: toggleOpen,
-                    child: AnimatedBuilder(
-                      animation: controller,
-                      builder: (context, child) => RotationTransition(
-                        turns: controller.drive(
-                          Tween<double>(
-                            begin: _open ? 0 : 1.0,
-                            end: _open ? 0.5 : 0.5,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Builder(
+              builder: (context) {
+                final view = NavigationViewContext.of(context);
+                final livePane = view.pane;
+                final isSelfSelected = livePane != null &&
+                    livePane.selected != null &&
+                    livePane.selected! < livePane.effectiveItems.length &&
+                    _isMatchingItem(livePane.selectedItem, widget.item);
+                final showExpanderPill = hasActiveOverflowExpander
+                    ? isThisActiveExpander
+                    : (isSelfSelected || _hasSelectedDescendant(livePane));
+
+                return widget.item
+                    .copyWith(
+                      trailing: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: toggleOpen,
+                        child: AnimatedBuilder(
+                          animation: controller,
+                          builder: (context, child) => RotationTransition(
+                            turns: controller.drive(
+                              Tween<double>(
+                                begin: _open ? 0 : 1.0,
+                                end: _open ? 0.5 : 0.5,
+                              ),
+                            ),
+                            child: child,
+                          ),
+                          child: const WindowsIcon(
+                            WindowsIcons.chevron_down,
+                            fallbackIcon: FluentIcons.chevron_down,
+                            size: 10,
                           ),
                         ),
-                        child: child,
                       ),
-                      child: const WindowsIcon(
-                        WindowsIcons.chevron_down,
-                        fallbackIcon: FluentIcons.chevron_down,
-                        size: 10,
-                      ),
+                    )
+                    .buildMenuFlyoutItem(
+                      context,
+                      (item) {
+                        toggleOpen();
+                        if (widget.item.body != null) {
+                          widget.onPressed?.call();
+                        }
+                      },
+                      showExpanderPill,
+                    )
+                    .build(context);
+              },
+            ),
+            AnimatedSize(
+              duration: theme.fastAnimationDuration,
+              curve: Curves.easeIn,
+              alignment: AlignmentDirectional.topStart,
+              child: !_open
+                  ? const SizedBox()
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: widget.item.items.map((item) {
+                        return NavigationPaneTheme.merge(
+                          data: const NavigationPaneThemeData(
+                            labelPadding: EdgeInsetsDirectional.only(start: 6),
+                          ),
+                          child: Builder(
+                            builder: (context) {
+                              return item
+                                  .buildMenuFlyoutItem(
+                                    context,
+                                    widget.onItemPressed,
+                                  )
+                                  .build(context);
+                            },
+                          ),
+                        );
+                      }).toList(),
                     ),
-                  ),
-                )
-                .buildMenuFlyoutItem(
-                  context,
-                  (item) {
-                    toggleOpen();
-                    if (widget.item.body != null) {
-                      widget.onPressed?.call();
-                    }
-                  },
-                  showExpanderPill,
-                )
-                .build(context);
-          },
-        ),
-
-        AnimatedSize(
-          duration: theme.fastAnimationDuration,
-          curve: Curves.easeIn,
-          alignment: AlignmentDirectional.topStart,
-          child: !_open
-              ? const SizedBox()
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: widget.item.items.map((item) {
-                    return NavigationPaneTheme.merge(
-                      data: const NavigationPaneThemeData(
-                        labelPadding: EdgeInsetsDirectional.only(start: 6),
-                      ),
-                      child: Builder(
-                        builder: (context) {
-                          return item
-                              .buildMenuFlyoutItem(
-                                context,
-                                widget.onItemPressed,
-                              )
-                              .build(context);
-                        },
-                      ),
-                    );
-                  }).toList(),
-                ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 }
