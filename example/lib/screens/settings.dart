@@ -126,7 +126,7 @@ class _SettingsState extends State<Settings> with PageMixin {
           style: FluentTheme.of(context).typography.subtitle,
         ),
         spacer,
-        RadioGroup<NavigationPaneDisplayMode>(
+                RadioGroup<NavigationPaneDisplayMode>(
           groupValue: appTheme.displayMode,
           onChanged: (value) {
             if (value != null) appTheme.displayMode = value;
@@ -135,12 +135,14 @@ class _SettingsState extends State<Settings> with PageMixin {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 8,
             children: {
-              NavigationPaneDisplayMode.top: 'top',
-              NavigationPaneDisplayMode.expanded: 'expanded',
-              NavigationPaneDisplayMode.compact: 'compact',
-              NavigationPaneDisplayMode.minimal: 'minimal',
               NavigationPaneDisplayMode.auto: 'auto',
               NavigationPaneDisplayMode.adaptive: 'adaptive',
+              NavigationPaneDisplayMode.expanded: 'expanded',
+              NavigationPaneDisplayMode.compact: 'compact',
+              NavigationPaneDisplayMode.rail: 'rail',
+              NavigationPaneDisplayMode.minimal: 'minimal',
+              NavigationPaneDisplayMode.top: 'top',
+              NavigationPaneDisplayMode.bottom: 'bottom',
             }.entries.map((entry) {
               return RadioButton<NavigationPaneDisplayMode>(
                 value: entry.key,

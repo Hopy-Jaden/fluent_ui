@@ -44,18 +44,25 @@ class _NavigationViewPageState extends State<NavigationViewPage>
       children: [
         const Text(
           'The NavigationView control provides top-level navigation for your app. '
-          'It adapts to a variety of screen sizes and supports both top and left '
-          'navigation styles.',
+          'It adapts to a variety of screen sizes and supports left, right, top, '
+          'and bottom navigation styles.',
         ),
         const SizedBox(height: 10),
         ...buildDisplayMode(
-          NavigationPaneDisplayMode.top,
-          'Top display mode',
-          'The pane is positioned above the content.',
+          NavigationPaneDisplayMode.auto,
+          'Auto display mode',
+          'Legacy WinUI responsive preset: expanded on desktop, compact on tablet, '
+              'and minimal on mobile.',
+        ),
+        ...buildDisplayMode(
+          NavigationPaneDisplayMode.adaptive,
+          'Adaptive display mode',
+          'Cross-platform responsive preset: expanded on desktop, vertical rail on '
+              'tablet, and bottom tab bar on mobile.',
         ),
         ...buildDisplayMode(
           NavigationPaneDisplayMode.expanded,
-          'Open display mode',
+          'Expanded display mode',
           'The pane is expanded and positioned to the left of the content.',
         ),
         ...buildDisplayMode(
@@ -65,10 +72,26 @@ class _NavigationViewPageState extends State<NavigationViewPage>
               'of the content. When expanded, the pane overlays the content.',
         ),
         ...buildDisplayMode(
+          NavigationPaneDisplayMode.rail,
+          'Rail display mode',
+          'A vertical compact rail with large icons and stacked labels below, '
+              'ideal for tablet and productivity apps.',
+        ),
+        ...buildDisplayMode(
           NavigationPaneDisplayMode.minimal,
           'Minimal display mode',
           'Only the menu button is shown until the pane is opened. When opened, '
               'the pane overlays the left side of the content.',
+        ),
+        ...buildDisplayMode(
+          NavigationPaneDisplayMode.top,
+          'Top display mode',
+          'The pane is positioned above the content.',
+        ),
+        ...buildDisplayMode(
+          NavigationPaneDisplayMode.bottom,
+          'Bottom display mode',
+          'A mobile-friendly bottom tab bar with large icons and stacked labels below.',
         ),
       ],
     );
@@ -90,10 +113,14 @@ class _NavigationViewPageState extends State<NavigationViewPage>
             child: ComboBox<NavigationPaneDisplayMode>(
               value: displayMode,
               items: {
-                NavigationPaneDisplayMode.top: 'Top',
+                NavigationPaneDisplayMode.auto: 'Auto',
+                NavigationPaneDisplayMode.adaptive: 'Adaptive',
                 NavigationPaneDisplayMode.expanded: 'Expanded',
                 NavigationPaneDisplayMode.compact: 'Compact',
+                NavigationPaneDisplayMode.rail: 'Rail',
                 NavigationPaneDisplayMode.minimal: 'Minimal',
+                NavigationPaneDisplayMode.top: 'Top',
+                NavigationPaneDisplayMode.bottom: 'Bottom',
               }
                   .entries
                   .map((final entry) {
