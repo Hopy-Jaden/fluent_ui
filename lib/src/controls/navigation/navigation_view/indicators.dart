@@ -212,13 +212,14 @@ class StickyNavigationIndicator extends NavigationIndicator {
   });
 
   /// The padding used on both horizontal sides of the indicator when the
-  /// current display mode is top.
+  /// pane is displayed as a horizontal bar (such as top or bottom mode).
   ///
-  /// Defaults to 12.0
+  /// Defaults to 12.0.
   final double topPadding;
 
-  /// The padding used on both vertical sides of the indicator when the current
-  /// display mode is not top.
+  /// The padding used on both vertical sides of the indicator when the
+  /// pane is displayed vertically (such as expanded, compact, rail, or minimal
+  /// mode).
   ///
   /// Defaults to 10.0px, which provides 10px padding on each side for a
   /// properly sized indicator that matches WinUI3 specifications.
@@ -226,8 +227,9 @@ class StickyNavigationIndicator extends NavigationIndicator {
 
   /// The size of the indicator.
   ///
-  /// On top display mode, this represents the height of the indicator. On other
-  /// display modes, this represents the width of the indicator.
+  /// On horizontal bar display modes (top or bottom), this represents the
+  /// height of the indicator. On vertical display modes, this represents the
+  /// width of the indicator.
   ///
   /// Defaults to 3.0px to match WinUI3 NavigationView standard.
   final double indicatorSize;

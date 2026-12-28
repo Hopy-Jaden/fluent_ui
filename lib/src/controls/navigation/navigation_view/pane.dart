@@ -34,81 +34,73 @@ class PaneItemInvokedEventArgs {
   final int? index;
 }
 
-/// You can use the PaneDisplayMode property to configure different
-/// navigation styles, or display modes, for the NavigationView
-///
-/// ![Display Modes](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-auto.png)
-/*enum PaneDisplayMode {
-  /// The pane is positioned above the content.
-  ///
-  /// Use top navigation when:
-  ///   * You have 5 or fewer top-level navigation categories that
-  ///     are equally important, and any additional top-level navigation
-  ///     categories that end up in the dropdown overflow menu are
-  ///     considered less important.
-  ///   * You need to show all navigation options on screen.
-  ///   * You want more space for your app content.
-  ///   * Icons cannot clearly describe your app's navigation categories.
-  ///
-  /// ![Top Display Mode](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-top.png)
-  top,
-
-  /// The pane is expanded and positioned to the left of the content.
-  ///
-  /// Use open navigation when:
-  ///   * You have 5-10 equally important top-level navigation categories.
-  ///   * You want navigation categories to be very prominent, with less
-  ///     space for other app content.
-  ///
-  /// ![Expanded Display Mode](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-left.png)
-  expanded,
-
-  /// The pane shows only icons until opened and is positioned to the left
-  /// of the content.
-  ///
-  /// ![Compact Display Mode](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-leftcompact.png)
-  compact,
-
-  /// Only the menu button is shown until the pane is opened. When opened,
-  /// it's positioned to the left of the content.
-  ///
-  /// ![Minimal Display Mode](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-leftminimal.png)
-  minimal,
-
-  /// Let the [NavigationPane] decide what display mode should be used based on
-  /// the width. This is used by default on [NavigationPane]. In Auto mode, the
-  /// [NavigationPane] adapts between [minimal] when the window is narrow, to
-  /// [compact], and then [expanded] as the window gets wider.
-  ///
-  /// - An expanded left pane on large window widths (1008px or greater).
-  /// - A left, icon-only, nav pane (LeftCompact) on medium window widths
-  /// (641px to 1007px).
-  /// - Only a menu button (LeftMinimal) on small window widths (640px or less).
-  ///
-  /// ![Automatic Display Mode](https://docs.microsoft.com/en-us/windows/apps/design/controls/images/adaptive-behavior-minimal.png)
-  auto,
-}*/
-
 
 /// Deprecated alias for [NavigationPaneDisplayMode].
 @Deprecated('Use NavigationPaneDisplayMode instead')
 typedef PaneDisplayMode = NavigationPaneDisplayMode;
 
-enum PanePosition {left, right, top, bottom}
+/// Defines where a [NavigationPane] is positioned relative to the content.
+enum PanePosition {
+  /// Positioned on the left side of the content (vertical pane).
+  left,
 
-enum PaneItemAlignment {horizontal, vertical}
+  /// Positioned on the right side of the content (vertical pane).
+  right,
 
+  /// Positioned above the content (horizontal bar).
+  top,
+
+  /// Positioned below the content (horizontal tab bar).
+  bottom,
+}
+
+/// Defines how icon and label content inside each [PaneItem] are arranged.
+enum PaneItemAlignment {
+  /// Icon and label are placed side by side horizontally.
+  horizontal,
+
+  /// Label is stacked vertically below the icon.
+  vertical,
+}
+
+/// Configures the layout, placement, and element visibility of a [NavigationPane].
+///
+/// Use built-in presets such as [auto], [adaptive], [expanded], [compact],
+/// [rail], [minimal], [top], and [bottom], or construct a custom
+/// [NavigationPaneDisplayMode] to mix and match properties.
+///
+/// Any null property in a custom [NavigationPaneDisplayMode] resolves
+/// responsively using the [adaptive] breakpoints (`expanded` -> `rail` -> `bottom`).
+/// 
+/// ![Display Modes](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-auto.png)
 @immutable
 class NavigationPaneDisplayMode with Diagnosticable {
+  /// Where the pane is positioned relative to the content.
   final PanePosition? position;
+
+  /// How icon and label content are aligned inside each pane item.
   final PaneItemAlignment? paneItemAlignment;
+
+  /// Whether the pane collapses into a menu button overlay until opened.
   final bool? isMinimal;
+
+  /// Whether pane items use larger 24px icons instead of standard 16px icons.
   final bool? isLargeIcon;
+
+  /// Whether text labels are shown next to or below pane item icons.
   final bool? showPaneItemLabel;
+
+  /// Whether [NavigationPane.header] and [NavigationPane.leading] are visible.
   final bool? showHeader;
+
+  /// Whether [NavigationPane.footerItems] are visible.
   final bool? showFooter;
+
+  /// Whether the overflow menu button (`...`) is placed after
+  /// [NavigationPane.footerItems] in horizontal bars (`top` or `bottom`).
   final bool? overflowAtEnd;
 
+  /// Creates a custom navigation pane display mode configuration.
   const NavigationPaneDisplayMode({
     this.position,
     this.paneItemAlignment,
@@ -120,14 +112,31 @@ class NavigationPaneDisplayMode with Diagnosticable {
     this.overflowAtEnd,
   });
 
-  /// WinUI 3 responsive preset:
-  /// expanded (>= 1008) -> compact (641-1007) -> minimal (<= 640)
+  /// Let the [NavigationPane] decide what display mode should be used based on
+  /// the width. This is used by default on [NavigationPane]. In Auto mode, the
+  /// [NavigationPane] behave as WinUI3, adapting between [minimal] when the window is narrow, to
+  /// [compact], and then [expanded] as the window gets wider.
+  ///
+  /// - An expanded left pane on large window widths (1008px or greater).
+  /// - A left, icon-only, nav pane (LeftCompact) on medium window widths
+  /// (641px to 1007px).
+  /// - Only a menu button (LeftMinimal) on small window widths (640px or less).
+  ///
+  /// ![Automatic Display Mode](https://docs.microsoft.com/en-us/windows/apps/design/controls/images/adaptive-behavior-minimal.png)
   static const NavigationPaneDisplayMode auto = _WinUIAutoDisplayMode();
 
   /// Cross-platform responsive preset:
-  /// expanded (>= 1008) -> rail (641-1007) -> bottom (<= 640)
+  /// [expanded] (>= 1008) -> [rail] (641–1007) -> [bottom] (<= 640).
   static const NavigationPaneDisplayMode adaptive = NavigationPaneDisplayMode();
 
+  /// Expanded vertical pane positioned on the left of the content.
+  ///
+  /// Use open navigation when:
+  ///   * You have 5-10 equally important top-level navigation categories.
+  ///   * You want navigation categories to be very prominent, with less
+  ///     space for other app content.
+  ///
+  /// ![Expanded Display Mode](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-left.png)
   static const expanded = NavigationPaneDisplayMode(
     position: PanePosition.left,
     paneItemAlignment: PaneItemAlignment.horizontal,
@@ -139,6 +148,9 @@ class NavigationPaneDisplayMode with Diagnosticable {
     overflowAtEnd: false,
   );
 
+  /// Icon-only vertical pane positioned on the left of the content until opened.
+  ///
+  /// ![Compact Display Mode](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-leftcompact.png)
   static const compact = NavigationPaneDisplayMode(
     position: PanePosition.left,
     paneItemAlignment: PaneItemAlignment.horizontal,
@@ -150,6 +162,10 @@ class NavigationPaneDisplayMode with Diagnosticable {
     overflowAtEnd: false,
   );
 
+  /// Collapses the pane into a menu toggle button until opened as an overlay. 
+  /// When opened, it's positioned to the left of the content.
+  ///
+  /// ![Minimal Display Mode](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-leftminimal.png)
   static const minimal = NavigationPaneDisplayMode(
     position: PanePosition.left,
     paneItemAlignment: PaneItemAlignment.horizontal,
@@ -161,6 +177,18 @@ class NavigationPaneDisplayMode with Diagnosticable {
     overflowAtEnd: false,
   );
 
+  /// Horizontal navigation bar positioned above the content.
+  ///
+  /// Use top navigation when:
+  ///   * You have 5 or fewer top-level navigation categories that
+  ///     are equally important, and any additional top-level navigation
+  ///     categories that end up in the dropdown overflow menu are
+  ///     considered less important.
+  ///   * You need to show all navigation options on screen.
+  ///   * You want more space for your app content.
+  ///   * Icons cannot clearly describe your app's navigation categories.
+  ///
+  /// ![Top Display Mode](https://docs.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/images/displaymode-top.png)
   static const top = NavigationPaneDisplayMode(
     position: PanePosition.top,
     paneItemAlignment: PaneItemAlignment.horizontal,
@@ -172,6 +200,7 @@ class NavigationPaneDisplayMode with Diagnosticable {
     overflowAtEnd: false,
   );
 
+  /// Vertical navigation rail with large icons and stacked labels below.
   static const rail = NavigationPaneDisplayMode(
     position: PanePosition.left,
     paneItemAlignment: PaneItemAlignment.vertical,
@@ -183,6 +212,7 @@ class NavigationPaneDisplayMode with Diagnosticable {
     overflowAtEnd: false,
   );
 
+  /// Mobile-style horizontal bottom tab bar with large icons and stacked labels.
   static const bottom = NavigationPaneDisplayMode(
     position: PanePosition.bottom,
     paneItemAlignment: PaneItemAlignment.vertical,
@@ -194,12 +224,15 @@ class NavigationPaneDisplayMode with Diagnosticable {
     overflowAtEnd: true,
   );
 
+  /// Whether [position] places the pane horizontally (`top` or `bottom`).
   bool get isHorizontalBar =>
       position == PanePosition.top || position == PanePosition.bottom;
 
+  /// Whether [position] places the pane vertically (`left` or `right`).
   bool get isVerticalRail =>
       position == PanePosition.left || position == PanePosition.right;
 
+  /// Resolves any null fields against [width] using the [adaptive] breakpoints.
   NavigationPaneDisplayMode resolve(
     double width, {
     double compactModeThresholdWidth = kCompactModeThresholdWidth,
@@ -274,7 +307,7 @@ class _WinUIAutoDisplayMode extends NavigationPaneDisplayMode {
 /// See also:
 ///
 ///   * [NavigationView], used alongside this to navigate through pages
-///   * [PaneDisplayMode], that defines how this pane is rendered
+///   * [NavigationPaneDisplayMode], that defines how this pane is rendered
 ///   * [TitleBar], used to display the title of the pane
 @immutable
 class NavigationPane with Diagnosticable {
@@ -331,18 +364,26 @@ class NavigationPane with Diagnosticable {
   );
 
   /// Use this property to customize how the pane will be displayed.
-  /// [NavigationPaneDisplayMode.adaptive] can be used for cross-platform adaptive navigation behaviour
-  /// [NavigationPaneDisplayMode.auto] can be used for default windows behavior, which is used by default. 
+  ///
+  /// [NavigationPaneDisplayMode.adaptive] can be used for cross-platform
+  /// adaptive navigation behavior (`expanded` -> `rail` -> `bottom`).
+  /// [NavigationPaneDisplayMode.auto] can be used for legacy WinUI behavior
+  /// (`expanded` -> `compact` -> `minimal`), which is used by default.
   final NavigationPaneDisplayMode displayMode;
 
-  /// The largest width that uses [PaneDisplayMode.minimal] in auto mode.
+  /// The largest width that uses [NavigationPaneDisplayMode.minimal] in
+  /// [NavigationPaneDisplayMode.auto] mode (or [NavigationPaneDisplayMode.bottom]
+  /// in [NavigationPaneDisplayMode.adaptive] mode).
   ///
   /// A width greater than this value and less than
-  /// [expandedModeThresholdWidth] uses [PaneDisplayMode.compact]. Explicit
-  /// display modes ignore this value.
+  /// [expandedModeThresholdWidth] uses [NavigationPaneDisplayMode.compact] (or
+  /// [NavigationPaneDisplayMode.rail] in adaptive mode). Explicit display modes
+  /// ignore this value.
   final double compactModeThresholdWidth;
 
-  /// The smallest width that uses [PaneDisplayMode.expanded] in auto mode.
+  /// The smallest width that uses [NavigationPaneDisplayMode.expanded] in
+  /// [NavigationPaneDisplayMode.auto] and [NavigationPaneDisplayMode.adaptive]
+  /// modes.
   ///
   /// Explicit display modes ignore this value.
   final double expandedModeThresholdWidth;
@@ -354,7 +395,8 @@ class NavigationPane with Diagnosticable {
   /// This differs from [toggleButton] being null, which only hides the default
   /// control and still allows programmatic pane opening.
   ///
-  /// This is used when the current display mod is [PaneDisplayMode.compact].
+  /// This is used when the current display mode is
+  /// [NavigationPaneDisplayMode.compact] or [NavigationPaneDisplayMode.rail].
   /// If `false`, the pane will always be closed.
   final bool toggleable;
 
@@ -384,7 +426,7 @@ class NavigationPane with Diagnosticable {
   /// The header of the pane.
   ///
   /// If null, the space it should have taken will be removed from
-  /// the pane ([PaneDisplayMode.minimal] and [PaneDisplayMode.expanded] only).
+  /// the pane ([NavigationPaneDisplayMode.minimal] and [NavigationPaneDisplayMode.expanded] only).
   ///
   /// Usually a [Text], [Image] or [Icon].
   ///
@@ -416,9 +458,9 @@ class NavigationPane with Diagnosticable {
   /// an [AutoSuggestBox]
   final Widget? autoSuggestBox;
 
-  /// Used when the current display mode is [PaneDisplayMode.compact]
-  /// as a replacement to [autoSuggestBox]. It's only displayed if
-  /// [autoSuggestBox] is non-null.
+  /// Used when the current display mode is [NavigationPaneDisplayMode.compact]
+  /// or [NavigationPaneDisplayMode.rail] as a replacement to [autoSuggestBox].
+  /// It's only displayed if [autoSuggestBox] is non-null.
   ///
   /// It's usually an [Icon] with [FluentIcons.search] as the icon.
   final Widget? autoSuggestBoxReplacement;
@@ -452,14 +494,16 @@ class NavigationPane with Diagnosticable {
   final PaneItemInvokedCallback? onItemInvoked;
 
   /// The scroll controller used by the pane when [displayMode] is
-  /// [PaneDisplayMode.compact] and [PaneDisplayMode.expanded].
+  /// [NavigationPaneDisplayMode.compact], [NavigationPaneDisplayMode.rail],
+  /// and [NavigationPaneDisplayMode.expanded].
   ///
   /// If null, a local scroll controller is created to control the scrolling and
   /// keep the state of the scroll when the display mode is toggled.
   final ScrollController? scrollController;
 
   /// The scroll behavior used by the pane when [displayMode] is
-  /// [PaneDisplayMode.compact] and [PaneDisplayMode.expanded].
+  /// [NavigationPaneDisplayMode.compact], [NavigationPaneDisplayMode.rail],
+  /// and [NavigationPaneDisplayMode.expanded].
   ///
   /// If null, [NavigationViewScrollBehavior] is used.
   final ScrollBehavior? scrollBehavior;
